@@ -1,0 +1,44 @@
+{
+  "id": "pneuma-visualtools",
+  "title": "Pneuma's Visual Tools",
+  "description": "Visual utilities for Cyberpunk RED in Foundry Virtual Tabletop.",
+  "version": "2.0.0",
+  "authors": [
+    {
+      "name": "GMPneuma"
+    }
+  ],
+  "compatibility": {
+    "minimum": "13",
+    "maximum": "13",
+    "verified": "13"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "cyberpunk-red-core",
+        "type": "system"
+      }
+    ]
+  },
+  "esmodules": [
+    "main.js"
+  ],
+  "styles": [
+    "pneuma-visualtools.css",
+    "chat-cards.css",
+    "chat-hub.css",
+    "chat-theme.css",
+    "chat-dice.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "en.json"
+    }
+  ],
+  "url": "https://github.com/GMPneuma/PneumaVisualTools",
+  "manifest": "https://raw.githubusercontent.com/GMPneuma/PneumaVisualTools/foundry-v13-feed/module.json",
+  "download": "https://github.com/GMPneuma/PneumaVisualTools/releases/download/v13-2.0.0/pneuma-visualtools.zip"
+}
