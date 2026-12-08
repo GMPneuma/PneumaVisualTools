@@ -65,6 +65,6 @@ Ultra Compact uses the mutually exclusive Minimal palette plus pneuma-skin-compa
 
 Ultra Compact places opposed attack/evasion rows in two right-frame columns. The adapter records their shared row without moving native nodes. Grapple and paired QuickHack wrappers use scoped two-column grids; ordinary single rolls retain their placement. Opposed separators become vertical. Hub and Minimal retain stacked rows.
 
-Ultra Compact D10 dice use explicit dice/total grid cells and static image positioning. Critical pairs retain diagonal positioning with 36px faces offset by 12px. Dice stay left of totals. Opposed label bands reserve equal height so Evasion does not shift its dice row.
+Critical and fumble rolls show both D10 faces side by side with a 2 px gap. The operator is hidden between the faces. The dice shrink together to fit narrow cards and stay square. Ultra Compact displays them to the left of the total at up to 36 px each. Opposed label bands reserve equal height so Evasion does not shift its dice row.
 
 Ultra Compact — Pneuma Hub (`compact-hub`) combines pneuma-skin-compact density with the exclusive pneuma-theme-cyberpunk palette. Existing Ultra Compact (`compact`) retains pneuma-theme-technical. Shortcut order is Hub → Minimal → Ultra Compact → Ultra Compact — Pneuma Hub → OFF.

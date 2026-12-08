@@ -1,0 +1,8 @@
+<section class="standard-form">
+  <label class="pvt-style-row"><span>Enable visual skinning</span><input type="checkbox" name="visualSkinningEnabled" {{checked enabled}}></label>
+  {{#each rows}}
+  <label class="pvt-style-row"><span>{{label}}</span><select name="{{key}}" {{disabled disabled}}>{{selectOptions choices selected=current}}</select></label>
+  {{/each}}
+  {{#if chatOff}}<p class="hint">Enable Chat Cards in Visual Tools settings to change the chat style.</p>{{/if}}
+  <footer class="form-footer"><button type="button"><i class="fa-solid fa-check"></i> Done</button></footer>
+</section>

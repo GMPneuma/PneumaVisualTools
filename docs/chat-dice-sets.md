@@ -1,6 +1,6 @@
 # Custom chat dice sets
 
-Open Configure Settings → Pneuma's Visual Tools → Manage dice sets. The GM adds a named set and shared image folder; each player selects a set for their client. Replace chat dice is a separate, default-on master switch. Changes apply immediately to existing chat messages.
+Open Configure Settings → Pneuma's Visual Tools → Chat Cards → Manage dice sets. The GM adds a named set and shared image folder; each player selects a set for their client. The selected set applies to skinned chat cards. Changes apply immediately to existing chat messages.
 
 ## Image specification
 
@@ -25,8 +25,8 @@ Removing a registered set does not delete files. Clients selecting it automatica
 
 ## Migration and behavior
 
-Disable the standalone Pneuma Chat Dice module. Its old replacement hook otherwise competes with the master switch and custom set selection. Visual Tools contains a copy of the original artwork; it does not require that module. No standalone module files, releases or saved settings are deleted.
+Disable the standalone Pneuma Chat Dice module. Its old replacement hook otherwise competes with Visual Tools artwork selection. Visual Tools contains a copy of the original artwork; it does not require that module. No standalone module files, releases or saved settings are deleted.
 
-The dice switch is independent of the Compact chat cards skin switch. It changes image paths only and preserves native rolls, result values, controls and dice animation integrations. Keep custom folders outside the module directory to avoid losing artwork during updates.
+Unskinned cards use native dice. Skinned cards preserve native rolls, result values, controls and dice animation integrations. Keep custom folders outside the module directory to avoid losing artwork during updates.
 
 Source: `src/chat-dice.ts` owns mapping and image fallback; `src/chat-dice-settings.ts` and `.hbs` own the native menu; `src/chat-dice.css` supplies the stock missing D6 size. `scripts/chat-dice.test.mjs` checks this integration. Browser fixtures do not establish live Foundry rendering or every hosting setup.

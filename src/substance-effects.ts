@@ -45,7 +45,7 @@ export function registerSubstanceEffects():void {
  const candidates=actorRefreshCandidates();
  const update=()=>{
   if(!ready)return;
-  const selected=canvas.tokens?.controlled?.filter(token=>token.actor?.isOwner&&token.isVisible);
+  const selected=canvas?.tokens?.controlled?.filter(token=>token.actor?.isOwner&&token.isVisible);
   const actor=selected?.length===1?selected[0]!.actor:game.user?.character;
   const now=Number(game.time?.worldTime??0);
   for(const [uuid,entry] of exposures)if(!entry.combat&&now>=entry.expires){exposures.delete(uuid);cleared.add(uuid);}
@@ -83,12 +83,12 @@ export function registerSubstanceEffects():void {
   sync();
  });
  Hooks.on('deleteCombat',(combat:Combat)=>{for(const [uuid,entry] of exposures)if(entry.combat===combat.id){exposures.delete(uuid);cleared.add(uuid);}sync();});
- for(const hook of ['controlToken','deleteToken','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'])Hooks.on(hook,sync);
+ for(const hook of ['controlToken','deleteToken','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
  Hooks.on('canvasReady',()=>{candidates.all();sync();});
  Hooks.on('deleteToken',()=>{candidates.all();sync();});
  Hooks.on('updateWorldTime',()=>{candidates.time();sync();});
  Hooks.on('canvasTearDown',candidates.clear);
- for(const hook of ['updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'])Hooks.on(hook,(doc:Actor|Item|ActiveEffect)=>{candidates.mark(doc);sync(doc);});
+ for(const hook of ['updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'] as const)Hooks.on(hook,(doc:Actor|Item|ActiveEffect)=>{candidates.mark(doc);sync(doc);});
  Hooks.on('createToken',()=>{candidates.all();sync();});
  Hooks.on('updateToken',(_doc:TokenDocument,changes:Record<string,unknown>)=>{if(tokenEffectsChanged(changes)){if('actorId' in changes||'actorLink' in changes)candidates.all();else candidates.mark(_doc);sync();}});
  Hooks.on('canvasTearDown',()=>{poison.stop();glass.stop();smash.stop();});

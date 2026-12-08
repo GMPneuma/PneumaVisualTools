@@ -24,7 +24,7 @@ export function registerEffectsPreview():void {
  const show=(kind:string,mode='both',seconds=15)=>{
   stop();if(!choices.some(([key])=>key===kind))return;
   const screenOnly=['dissociative','psychopathy','cyberpsycho'].includes(kind);
-  const token=canvas.tokens?.controlled?.length===1?canvas.tokens.controlled[0]:undefined;
+  const token=canvas?.tokens?.controlled?.length===1?canvas?.tokens.controlled[0]:undefined;
   if(mode!=='screen'&&!screenOnly&&!token){ui.notifications!.warn('Select one token to preview token effects.');if(mode==='token')return;}
   if(mode!=='token'||screenOnly){current=controllers.get(kind);current?.start();}
   if(mode!=='screen'&&!screenOnly&&token)setTokenPreview(token,kind==='dazzle'?'dazzle:preview':kind);
@@ -32,9 +32,22 @@ export function registerEffectsPreview():void {
   ui.notifications!.info(`Preview: ${choices.find(([key])=>key===kind)![1]}`);
  };
  const tour=(mode:string,seconds:number)=>{index=0;const next=()=>{if(index>=choices.length){stop();return;}show(choices[index++]![0],mode,seconds);touring=true;if(timer!==undefined)clearTimeout(timer);timer=setTimeout(()=>{if(touring)next();},Math.max(2,Math.min(120,seconds))*1000);};next();};
- open=()=>{new Dialog({title:'Visual Effects Preview',content:`<p>Local visual test. Select one map token for token previews. Humanity previews are screen-only.</p><div class="form-group"><label>Effect</label><select name="effect">${choices.map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></div><div class="form-group"><label>Display</label><select name="mode"><option value="both">Screen + selected token</option><option value="screen">Screen only</option><option value="token">Token only</option></select></div><div class="form-group"><label>Seconds per effect</label><input name="seconds" type="number" value="15" min="2" max="120"></div><div style="display:flex;gap:6px;margin-top:12px"><button type="button" data-effect-preview>Preview</button><button type="button" data-effect-tour>Play All</button><button type="button" data-effect-stop>Stop</button></div>`,buttons:{close:{label:'Close'}},render:html=>{const root=html as JQuery;const seconds=()=>Number(root.find('[name=seconds]').val())||15;root.find('[data-effect-preview]').on('click',()=>show(String(root.find('[name=effect]').val()),String(root.find('[name=mode]').val()),seconds()));root.find('[data-effect-tour]').on('click',()=>tour(String(root.find('[name=mode]').val()),seconds()));root.find('[data-effect-stop]').on('click',stop);},close:stop}).render(true);};
- class PreviewMenu extends FormApplication {constructor(){super({});}override async _updateObject(_event:Event,_data:object):Promise<void>{}override render(..._args:Parameters<FormApplication['render']>):this{open();return this;}}
- game.settings!.registerMenu(MODULE,'effectsPreview',{name:'Test visual effects',label:'Preview effects',hint:'Preview one effect or play through every effect locally. No actor, item, combat or saved setting changes.',icon:'fas fa-eye',type:PreviewMenu,restricted:true});
+ class PreviewMenu extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2)<Record<string,unknown>> {
+  static override DEFAULT_OPTIONS={id:"pneuma-effects-preview",window:{title:"Visual Effects Preview"},position:{width:420}};
+  static override PARTS={content:{template:"modules/pneuma-visualtools/effects-preview.hbs"}};
+  protected override async _prepareContext(){return {choices:choices.map(([key,label])=>({key,label}))};}
+  protected override _attachPartListeners(partId:string,root:HTMLElement,options:object){
+   super._attachPartListeners(partId,root,options);
+   const value=(name:string)=>root.querySelector<HTMLInputElement|HTMLSelectElement>('[name="'+name+'"]')!.value;
+   root.querySelector("[data-effect-preview]")!.addEventListener("click",()=>show(value("effect"),value("mode"),Number(value("seconds"))||15));
+   root.querySelector("[data-effect-tour]")!.addEventListener("click",()=>tour(value("mode"),Number(value("seconds"))||15));
+   root.querySelector("[data-effect-stop]")!.addEventListener("click",stop);
+   root.querySelector("[data-effect-close]")!.addEventListener("click",()=>void this.close());
+  }
+  protected override _onClose(options:object){super._onClose(options);stop();}
+ }
+ open=()=>{void new PreviewMenu().render({force:true});};
+ game.settings!.registerMenu(MODULE,'effectsPreview',{name:'Test visual effects',label:'Preview effects',hint:'Preview one effect or play them all on your screen.',icon:'fas fa-eye',type:PreviewMenu,restricted:true});
  const module=game.modules!.get(MODULE) as unknown as {api?:Record<string,unknown>};module.api={...module.api,effectsPreview:{open:()=>open(),show,stop,tour}};
  Hooks.on('canvasTearDown',stop);window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 }

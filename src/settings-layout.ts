@@ -1,58 +1,115 @@
+import type {NativeSettingScope} from "./user-scope.js";
 const MODULE = 'pneuma-visualtools';
 declare global {interface SettingConfig {
- 'pneuma-visualtools.scenePreviewsEnabled': boolean;
- 'pneuma-visualtools.audioToolsEnabled': boolean;
  'pneuma-visualtools.screenEffects': boolean;
+ 'pneuma-visualtools.expandSidebarOnLoad': boolean;
 }}
 const groups = [
- ['Chat Cards','chatCards','chatSkin','chatPortraitSource','chatFallbackImage'],
- ['Chat Dice','chatDiceEnabled','chatDiceMenu'],
- ['Visual Skinning','visualSkinningEnabled','themeCustomizer'],
- ['Scene Previews','scenePreviewsEnabled'],
- ['Audio & Soundboard','audioToolsEnabled'],
-  ['Attack Visuals','weaponAnimations','weaponIntensity','weaponSounds','weaponVolume','weaponLighting','weaponLightVision','weaponLightMenu'],
- ['Escape Handling','fixEscapeKey'],
- ['Full Screen Effects','screenEffects'],
- ['Token Effects','tokenEffects'],
- ['Effect Previews','effectsPreview'],
+ ['Chat Cards','chatCards','chatSkin','chatDiceMenu','chatPortraitSource','chatFallbackImage'],
+ ['Visual Skinning','visualSkinningEnabled','quickStyles','paletteTheme','windowTheme','canvasTheme','sidebarTheme'],
+ ['Attack Visuals','weaponAnimations','weaponIntensity','weaponSounds','weaponVolume','weaponLighting','weaponLightVision','weaponLightMenu'],
+ ['Bottom Dock Bar','bottomDock','dockOptions'],
+ ['Tweaks','expandSidebarOnLoad','fixEscapeKey'],
+ ['Effects','screenEffects','tokenEffects','effectsPreview'],
 ] as const;
-export function groupVisualSettings(root: HTMLElement): void {
- const rows = new Map<string, HTMLElement>();
- root.querySelectorAll<HTMLElement>('[name^="'+MODULE+'."], button[data-key^="'+MODULE+'."]').forEach(control=>{
-  const key=(control.getAttribute('name')??control.dataset.key??'').slice(MODULE.length+1);
-  const row=control.closest<HTMLElement>('.form-group');if(row)rows.set(key,row);
- });
- if(!rows.size)return;
- const off=root.querySelector<HTMLOptionElement>('[name="'+MODULE+'.chatSkin"] option[value="off"]');
- if(off)off.hidden=true; // Retain the saved OFF value and native form submission.
+const settingsCleanup = new WeakMap<HTMLElement, () => void>();
 
- let wrapper=root.querySelector<HTMLElement>('.pvt-settings-groups');
- if(!wrapper){wrapper=document.createElement('div');wrapper.className='pvt-settings-groups';rows.values().next().value!.before(wrapper);}
- for(const [title,master,...keys] of groups){
-  const ordered=[master,...keys].map(key=>rows.get(key)).filter((row):row is HTMLElement=>!!row);
-  if(!ordered.length)continue;
-  let group=wrapper.querySelector<HTMLElement>('[data-pvt-settings-master="'+master+'"]');
-  if(!group){group=document.createElement('fieldset');group.dataset.pvtSettingsMaster=master;const heading=document.createElement('legend');heading.textContent=title;group.append(heading);wrapper.append(group);}
-  group.append(...ordered);
-  const toggle=group.querySelector<HTMLInputElement>('[name="'+MODULE+'.'+master+'"]');
-  const sync=()=>ordered.forEach(row=>{if(row===rows.get(master)){row.inert=false;return;}
-   const sounds=group!.querySelector<HTMLInputElement>('[name="'+MODULE+'.weaponSounds"]');
-   row.inert=master==='weaponAnimations' ? row===rows.get('weaponIntensity') ? !!toggle&&!toggle.checked : row===rows.get('weaponVolume') ? !!sounds&&!sounds.checked : false : toggle?!toggle.checked:false;row.classList.toggle('pvt-setting-disabled',row.inert);row.setAttribute('aria-disabled',String(row.inert));});
-  group.onchange=sync;sync();
- }
- // Foundry v12 search reads the category from each row's immediate parent.
- for(const row of Array.from(wrapper.querySelectorAll<HTMLElement>(".form-group")))row.parentElement!.dataset.category=MODULE;
- const input=root.querySelector<HTMLInputElement>('[name="'+MODULE+'.chatFallbackImage"]');
- if(input && !input.closest('.form-group')?.querySelector('[data-pvt-portrait-picker]')){
-  const button=document.createElement('button');button.type='button';button.className='file-picker';button.dataset.pvtPortraitPicker='';button.title='Browse fallback chat portrait';button.setAttribute('aria-label',button.title);button.innerHTML='<i class="fas fa-file-import" aria-hidden="true"></i>';
-  button.addEventListener('click',event=>{event.preventDefault();new FilePicker({type:'image',current:input.value,callback:path=>{input.value=path;input.dispatchEvent(new Event('change',{bubbles:true}));}}).render(true);});input.after(button);
- }
+function arrangeSettings(parent: HTMLElement, rows: Map<string, HTMLElement>): void {
+  settingsCleanup.get(parent)?.();
+  const headings = new Map<string, HTMLElement>();
+  for (const heading of Array.from(parent.querySelectorAll<HTMLElement>(':scope > fieldset[data-pvt-settings-master]'))) {
+    headings.set(heading.dataset.pvtSettingsMaster!, heading);
+  }
+  let next: Element | null = Array.from(parent.children).find(el => el.matches('fieldset[data-pvt-settings-master]') || Array.from(rows.values()).includes(el as HTMLElement)) ?? null;
+  const place = (el: HTMLElement) => {
+    if (el === next) next = el.nextElementSibling;
+    else parent.insertBefore(el, next);
+  };
+  const sections: {heading: HTMLElement; rows: HTMLElement[]}[] = [];
+  const dependencies = new Map<HTMLElement, HTMLInputElement>();
+  for (const [title, master, ...keys] of groups) {
+    const members: HTMLElement[] = [];
+    for (const key of [master, ...keys]) {
+      const row = rows.get(key);
+      if (!row) continue;
+      members.push(row);
+      if (title === 'Tweaks' || title === 'Effects') continue;
+      const driver = master !== 'weaponAnimations' ? master
+        : key === 'weaponIntensity' ? 'weaponAnimations' : key === 'weaponVolume' ? 'weaponSounds' : undefined;
+      if (driver && key !== driver && key !== 'chatDiceMenu' && key !== 'quickStyles') {
+        const toggle = rows.get(driver)?.querySelector<HTMLInputElement>('input[type="checkbox"]');
+        if (toggle) dependencies.set(row, toggle);
+      }
+    }
+    if (!members.length) continue;
+    const heading = headings.get(master) ?? document.createElement('fieldset');
+    headings.delete(master);
+    heading.dataset.pvtSettingsMaster = master;
+    const legend = document.createElement("legend");
+    legend.textContent = title;
+    heading.replaceChildren(legend);
+    place(heading);
+    for (const row of members) {
+      row.classList.add('pvt-boxed-setting');
+      place(row);
+    }
+    sections.push({heading, rows: members});
+  }
+  headings.forEach(el => el.remove());
+  const syncControls = () => {
+    for (const [row, toggle] of dependencies) {
+      row.inert = !toggle.checked;
+      row.classList.toggle('pvt-setting-disabled', row.inert);
+      row.setAttribute('aria-disabled', String(row.inert));
+    }
+  };
+  const syncHeadings = () => {
+    for (const section of sections) {
+      const visible = section.rows.filter(row => !row.hidden && !row.classList.contains('hidden') && getComputedStyle(row).display !== 'none');
+      section.heading.hidden = !visible.length;
+      for (const row of section.rows) row.classList.toggle('pvt-box-end', row === visible.at(-1));
+    }
+  };
+  const sample = parent.querySelector("fieldset[data-pvt-settings-master]");
+  if (sample) {
+    const frame = getComputedStyle(sample);
+    parent.style.setProperty("--pvt-settings-edge", frame.borderInlineStart);
+    parent.style.setProperty("--pvt-settings-radius", frame.borderTopLeftRadius);
+  }
+  syncControls();
+  syncHeadings();
+  parent.addEventListener('change', syncControls);
+  const observer = new MutationObserver(syncHeadings);
+  for (const row of rows.values()) observer.observe(row, {attributes: true, attributeFilter: ['hidden', 'class', 'style']});
+  settingsCleanup.set(parent, () => {observer.disconnect(); parent.removeEventListener('change', syncControls);});
 }
+
+export function groupVisualSettings(root: HTMLElement): void {
+  const prefix = MODULE + '.';
+  const categories = new Map<HTMLElement, Map<string, HTMLElement>>();
+  for (const control of Array.from(root.querySelectorAll<HTMLElement>(
+    '[name^="' + prefix + '"], button[data-key^="' + prefix + '"], button[data-submenu^="' + prefix + '"]'
+  ))) {
+    const row = control.closest<HTMLElement>('.form-group');
+    const parent = row?.parentElement;
+    if (!row || !parent) continue;
+    let rows = categories.get(parent);
+    if (!rows) categories.set(parent, rows = new Map());
+    rows.set((control.getAttribute('name') ?? (control.dataset.key ?? control.dataset.submenu)!).slice(prefix.length), row);
+  }
+  for (const [parent, rows] of categories) arrangeSettings(parent, rows);
+}
+
 export function registerVisualSettings(): void {
- game.settings!.register(MODULE,'screenEffects',{name:'Enable Full Screen Effects',hint:'Screen overlays for Poison, Blue Glass, Smash, Humanity, On Fire and neural intrusion when available; EMP follows Combat Tools disablements; Electrical Shock awaits gameplay integration. Independent of Token Effects. Respects reduced motion.',scope:'client',config:true,type:Boolean,default:true,onChange:()=>{Hooks.callAll('pneumaVisualToolsScreenEffectsChanged');}});
- for(const [key,name,hint] of [
-  ['scenePreviewsEnabled','Enable scene previews','Hover scene compendium entries and open scene artwork. Reload to apply.'],
-  ['audioToolsEnabled','Enable audio tools and soundboard','Playlist seeking and playback controls, soundboard and its shortcut. Reload to apply.'],
- ] as const) game.settings!.register(MODULE,key,{name,hint,scope:'client',config:true,type:Boolean,default:true,requiresReload:true});
- Hooks.on('renderSettingsConfig',(_app:unknown,html:JQuery)=>{if(html[0])groupVisualSettings(html[0]);});
+ game.settings!.register(MODULE, 'expandSidebarOnLoad', {
+  name: 'Open sidebar on browser load',
+  hint: 'Expand the sidebar when you open or reload Foundry in your browser. You can still collapse it during play.',
+  scope: "user" as NativeSettingScope, config: true, type: Boolean, default: false,
+ });
+ Hooks.once('ready', () => {
+  const sidebar = ui.sidebar as {readonly expanded: boolean; expand(): void} | undefined;
+  if (game.settings!.get(MODULE, 'expandSidebarOnLoad') && sidebar && !sidebar.expanded) sidebar.expand();
+ });
+ game.settings!.register(MODULE,'screenEffects',{name:'Enable Full Screen Effects',hint:'Show status effects across your screen.',scope:"user" as NativeSettingScope,config:true,type:Boolean,default:true,onChange:()=>{Hooks.callAll('pneumaVisualToolsScreenEffectsChanged');}});
+ Hooks.on('renderSettingsConfig',(_app:unknown,root:HTMLElement)=>groupVisualSettings(root));
 }

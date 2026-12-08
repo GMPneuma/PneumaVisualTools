@@ -8,8 +8,11 @@ try {
   for(const file of ['chat-cards.css','chat-hub.css','chat-theme.css'])await page.addStyleTag({content:await readFile(new URL('../dist/'+file,import.meta.url),'utf8')});
   await page.evaluate(()=>{
     window.CONST={CHAT_MESSAGE_STYLES:{OTHER:0,OOC:1,IC:2,EMOTE:3},KEYBINDING_PRECEDENCE:{PRIORITY:0}};
-    window.values={chatCards:true,chatSkin:'cyberpunk',chatPortraitSource:'actor',chatFallbackImage:'',chatDiceEnabled:false};
-    window.configs={};window.Hooks={on:()=>{}};
+    window.foundry={helpers:{interaction:{KeyboardManager:{MODIFIER_KEYS:{ALT:'Alt',SHIFT:'Shift'}}}}};
+    window.values={chatCards:true,chatSkin:'cyberpunk',chatPortraitSource:'actor',chatFallbackImage:''};
+    window.configs={};
+    const hooks=new Map();
+    window.Hooks={once:(event,fn)=>hooks.set(event,fn),on:(event,fn)=>hooks.set(event,fn)};
     window.game={settings:{get:(_m,k)=>values[k],register:(_m,k,c)=>configs[k]=c},keybindings:{register:()=>{}},i18n:{localize:k=>k},user:{isGM:true,character:{img:'viewer-must-not-be-used.png'}},actors:new Map(),scenes:new Map()};
     window.ui={notifications:{error:message=>{throw Error(message);}}};
     window.MouseInteractionManager={LONG_PRESS_DURATION_MS:500};
@@ -29,7 +32,8 @@ try {
       const root=document.createElement('article');root.id=id;root.className='chat-message';
       root.innerHTML='<header class="message-header"><h4 class="message-sender">Player</h4><span class="message-metadata"><time>Now</time></span></header><div class="message-content"><p>Ordinary chat text.</p></div>';
       const message={visible:true,isContentVisible:true,blind:false,isRoll:false,style:CONST.CHAT_MESSAGE_STYLES.OOC,speaker:{alias:'Player'},whisper:[],author:{id:'player',character:actor,avatar:images.avatar},...changes};
-      document.body.append(root);renderChatCard(message,root);if(root.classList.contains('pneuma-chat-card'))arrangeChatCard(root,message);
+      document.body.append(root);
+      hooks.get('renderChatMessageHTML')(message,root);
       return root;
     };
   });
@@ -63,9 +67,15 @@ try {
       const layout=await page.locator('#'+skin+'-1').evaluate(root=>{
         const portrait=root.querySelector('.pneuma-chat-portrait img').getBoundingClientRect();
         const sender=root.querySelector('.message-sender').getBoundingClientRect();
-        return {visible:portrait.width>0&&portrait.height>0,square:Math.abs(portrait.width-portrait.height)<1,below:sender.top>=portrait.bottom-1,fits:root.scrollWidth<=root.clientWidth};
+        // The metadata strip reaches the outer border; clientWidth excludes that border.
+        const card=root.getBoundingClientRect();
+        const fits=Array.from(root.querySelectorAll('*')).every(element=>{
+          const box=element.getBoundingClientRect();
+          return !box.width || (box.left>=card.left && box.right<=card.right);
+        });
+        return {visible:portrait.width>0&&portrait.height>0,square:Math.abs(portrait.width-portrait.height)<1,below:sender.top>=portrait.bottom-1,fits};
       });
-      assert.deepEqual(layout,{visible:true,square:true,below:true,fits:true});
+      assert.deepEqual(layout,{visible:true,square:true,below:true,fits:true},`${skin} portrait layout at ${width}px`);
     }
   }
   assert.equal(await page.evaluate(()=>calls.lookups),0,'ordinary portrait binding adds no UUID lookups');

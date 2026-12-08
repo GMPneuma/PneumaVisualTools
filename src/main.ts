@@ -3,10 +3,11 @@ import { ensureChatStyles } from "./chat-styles.js";
 import { registerChatDice } from './chat-dice.js';
 import { registerChatDiceMenu } from './chat-dice-settings.js';
 import { RELEASE_FEATURES } from './release-features.js';
-import { registerScenePreviews } from './scene-preview.js';
-import { registerAudioTools } from './audio-tools.js';
 import { registerWindowEscapeProtection } from './sidebar-escape.js';
 import { registerThemeCustomizer } from './theme-customizer.js';
+import { registerFoundryThemeShortcut } from './foundry-theme-shortcut.js';
+import { registerBottomDock } from "./bottom-dock.js";
+import { registerQuickStyles } from './quick-styles.js';
 import { registerVisualSettings } from "./settings-layout.js";
 import { registerSubstanceEffects } from './substance-effects.js';
 import { registerHumanityEffects } from './humanity-effects.js';
@@ -17,13 +18,15 @@ import {registerRemainingEffects} from './remaining-effects.js';
 import {registerFireEffects} from './fire-effects.js';
 import {registerIntrusionEffects} from './intrusion-effects.js';
 import {registerEffectsPreview} from './effects-preview.js';
+import {registerWeaponEffects} from './weapon-effects.js';
 const MODULE_ID = "pneuma-visualtools";
 
-Hooks.once("init", async () => {
+Hooks.once("init", () => {
   registerThemeCustomizer();
+  registerFoundryThemeShortcut();
   registerVisualSettings();
-  if (game.settings!.get(MODULE_ID, "scenePreviewsEnabled")) registerScenePreviews();
-  if (game.settings!.get(MODULE_ID, "audioToolsEnabled")) registerAudioTools();
+  registerQuickStyles();
+  registerBottomDock();
   registerWindowEscapeProtection();
   if (RELEASE_FEATURES.chatCards) {
     ensureChatStyles(import.meta.url);
@@ -33,7 +36,7 @@ Hooks.once("init", async () => {
     registerChatDice();
     registerChatDiceMenu();
   }
-  // Foundry does not await init hook promises. Register settings before yielding.
+  // Foundry dispatches init synchronously. Install ready listeners during this hook.
   for (const [name, register] of [
     ['Substance effects', registerSubstanceEffects],
     ['Humanity effects', registerHumanityEffects],
@@ -48,7 +51,6 @@ Hooks.once("init", async () => {
     try { register(); }
     catch (error) { console.error(`${MODULE_ID} | ${name} initialization failed`, error); }
   }
-  // Lazy imports keep unfinished modules and their settings/hooks out of initialization.
-  if (RELEASE_FEATURES.weaponEffects) (await import('./weapon-effects.js')).registerWeaponEffects();
+  if (RELEASE_FEATURES.weaponEffects) registerWeaponEffects();
   console.info(MODULE_ID + " | Initialized");
 });

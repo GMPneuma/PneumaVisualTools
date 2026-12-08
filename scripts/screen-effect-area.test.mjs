@@ -7,7 +7,7 @@ const body=new Element(),sidebar=new Element();sidebar.id='sidebar';body.append(
 class ResizeObserver {constructor(fn){this.fn=fn;resizeObserver=this;}observe(node){this.node=node;}disconnect(){this.disconnected=true;}}
 class MutationObserver {observed=[];constructor(fn){this.fn=fn;observer=this;}observe(node,options){this.observed.push({node,options});}disconnect(){this.observed=[];this.disconnected=true;}}
 let callbacks=0;
-const context=vm.createContext({Element,ResizeObserver,MutationObserver,innerWidth:1200,innerHeight:800,onResize:()=>callbacks++,document:{body,getElementById:()=>sidebar,createElement:()=>new Element()},window:{addEventListener:k=>listeners.add(k),removeEventListener:k=>listeners.delete(k)},requestAnimationFrame:fn=>{scheduled=fn;return 1;},cancelAnimationFrame(){}});
+const context=vm.createContext({ui:{sidebar:{get expanded(){return !sidebar.collapsed;}}},Element,ResizeObserver,MutationObserver,innerWidth:1200,innerHeight:800,onResize:()=>callbacks++,document:{body,getElementById:()=>sidebar,createElement:()=>new Element()},window:{addEventListener:k=>listeners.add(k),removeEventListener:k=>listeners.delete(k)},requestAnimationFrame:fn=>{scheduled=fn;return 1;},cancelAnimationFrame(){}});
 vm.runInContext((await readFile('dist/screen-effect-area.js','utf8')).replace(/export /g,''),context);
 const fog=new Element(),particles=new Element();context.fog=fog;context.particles=particles;vm.runInContext('mountScreenEffect(fog,true,onResize);mountScreenEffect(particles,false)',context);
 assert.equal(callbacks,1,'mounting another layer does not resize an unchanged host');

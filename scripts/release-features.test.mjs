@@ -1,14 +1,52 @@
-import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';
-const calls=[],loads=[];let init;
-const context=vm.createContext({game:{settings:{get:()=>true}},registerEffectsPreview:()=>calls.push('previews'),registerRemainingEffects:()=>calls.push('remaining'),registerFireEffects:()=>calls.push('fire'),registerIntrusionEffects:()=>calls.push('intrusion'),registerFlashbangEffects:()=>calls.push('flashbang'),registerElectricalEffects:()=>calls.push('electrical'),registerSubstanceEffects:()=>calls.push('substances'),registerHumanityEffects:()=>calls.push('humanity'),registerTokenEffects:()=>calls.push('tokens'),registerVisualSettings:()=>calls.push('settings'),Hooks:{once:(name,callback)=>{assert.equal(name,'init');init=callback}},console:{info(){},error(){}},registerThemeCustomizer:()=>calls.push('theme'),registerScenePreviews:()=>calls.push('scenes'),registerAudioTools:()=>calls.push('audio'),registerWindowEscapeProtection:()=>calls.push('escape'),ensureChatStyles:()=>calls.push('styles'),registerChatCards:()=>calls.push('cards'),registerChatDice:()=>calls.push('dice'),registerChatDiceMenu:()=>calls.push('diceMenu'),loadFeature:async path=>{loads.push(path);assert.equal(path,'./weapon-effects.js');return {registerWeaponEffects:()=>calls.push('weapons')}}});
-vm.runInContext((await readFile('dist/release-features.js','utf8')).replace(/export /g,''),context);
-const source=(await readFile('dist/main.js','utf8')).replace(/^import .*;\s*/gm,'').replaceAll('import.meta.url',"'file:///module/main.js'").replaceAll('import(', 'loadFeature(');
-vm.runInContext(source,context);const pending=init();assert.deepEqual(calls,['theme','settings','scenes','audio','escape','styles','cards','dice','diceMenu','substances','humanity','tokens','electrical','flashbang','remaining','fire','intrusion','previews'],'all settings register synchronously before init returns');await pending;assert.deepEqual(calls,['theme','settings','scenes','audio','escape','styles','cards','dice','diceMenu','substances','humanity','tokens','electrical','flashbang','remaining','fire','intrusion','previews','weapons']);assert.deepEqual(loads,['./weapon-effects.js']);
-assert.equal(vm.runInContext('Object.isFrozen(RELEASE_FEATURES)',context),true);
-assert.equal(vm.runInContext('RELEASE_FEATURES.weaponEffects',context),true);
-for(const key of ['neuralIntrusion','fireEffects'])assert.equal(vm.runInContext(`RELEASE_FEATURES.${key}`,context),true);
-console.log('Startup registers all implemented screen effects synchronously, including intrusion and fire.');
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
-calls.length=0;context.game.settings.get=()=>false;await init();assert.ok(!calls.includes("scenes")&&!calls.includes("audio"));
+const registrations = [
+  "registerThemeCustomizer", "registerFoundryThemeShortcut", "registerVisualSettings",
+  "registerQuickStyles", "registerBottomDock", "registerWindowEscapeProtection",
+  "ensureChatStyles", "registerChatCards", "registerChatDice", "registerChatDiceMenu",
+  "registerSubstanceEffects", "registerHumanityEffects", "registerTokenEffects",
+  "registerElectricalEffects", "registerFlashbangEffects", "registerRemainingEffects",
+  "registerFireEffects", "registerIntrusionEffects", "registerEffectsPreview", "registerWeaponEffects",
+];
+const calls = [];
+const hooks = new Map();
+let weaponReady = false;
+const context = vm.createContext({
+  ...Object.fromEntries(registrations.map(name => [name, () => calls.push(name)])),
+  registerWeaponEffects() {
+    calls.push("registerWeaponEffects");
+    context.Hooks.once("ready", () => { weaponReady = true; });
+  },
+  game: { settings: { get: () => true } },
+  Hooks: { once(name, handler) { hooks.set(name, handler); } },
+  console: { info() {}, error() {} },
+});
 
-calls.length=0;context.registerSubstanceEffects=()=>{throw Error('effect failure')};await init();assert.ok(calls.includes('cards')&&calls.includes('diceMenu')&&calls.includes('humanity')&&calls.includes('tokens')&&calls.includes('weapons'));console.log('Effect failure cannot suppress core settings or remaining features');
+const features = await readFile("dist/release-features.js", "utf8");
+vm.runInContext(features.replace(/export /g, ""), context);
+const source = (await readFile("dist/main.js", "utf8"))
+  .replace(/^import .*;\s*/gm, "")
+  .replaceAll("import.meta.url", "'file:///module/main.js'");
+vm.runInContext(source, context);
+
+const init = hooks.get("init");
+init();
+hooks.get("ready")?.();
+assert.ok(weaponReady, "Attack effects handle ready even when Foundry fires it immediately after init.");
+assert.deepEqual(calls, registrations, "Register settings before Foundry's synchronous init hook returns.");
+assert.ok(vm.runInContext("Object.isFrozen(RELEASE_FEATURES)", context));
+for (const key of ["weaponEffects", "neuralIntrusion", "fireEffects"])
+  assert.equal(vm.runInContext(`RELEASE_FEATURES.${key}`, context), true);
+
+calls.length = 0;
+context.game.settings.get = () => false;
+init();
+assert.deepEqual(calls, registrations);
+
+calls.length = 0;
+context.registerSubstanceEffects = () => { throw Error("effect failure"); };
+init();
+assert.deepEqual(calls, registrations.filter(name => name !== "registerSubstanceEffects"));
+console.log("Verified synchronous v13 startup, immediate ready, and handling of an effect initialization failure.");

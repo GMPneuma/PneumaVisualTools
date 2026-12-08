@@ -528,7 +528,7 @@ function createAreaBurst() {
         mask.width = surface.width = Math.max(1, Math.ceil(w * scale));
         mask.height = surface.height = Math.max(1, Math.ceil(h * scale));
         polygons = cells.map(cell => cell.map(p => ({ x: (p.x - left) * scale, y: (p.y - top) * scale })));
-        const c = mask.getContext('2d');
+        const c = mask.getContext('2d', { willReadFrequently: true });
         c.fillStyle = '#fff';
         c.beginPath();
         for (const poly of polygons) {

@@ -1,3 +1,4 @@
+import type {NativeSettingScope} from "./user-scope.js";
 import { decorateExchangeHeader, decorateRailDefender } from "./exchange-header.js";
 import { arrangeChatCard, arrangeDamageSections, installRollPopovers } from "./chat-presentation.js";
 import { bindChatPortraitControls } from "./chat-portrait-controls.js";
@@ -16,7 +17,10 @@ const localize = (key: string) => game.i18n!.localize(key);
 /** Visual Tools owns skin selection; update presentation without re-rendering
  * chat or disturbing Combat Tools handlers and expanded roll details. */
 function applyChatSkin(root: HTMLElement, skin: string): void {
-  const nativePalette = skin === "technical" || skin === "redline" || skin === "compact";
+  const fixedMode = skin === "minimal-light" ? "light" : skin === "minimal-dark" ? "dark" : undefined;
+  if (fixedMode) root.dataset.pvtMinimalMode = fixedMode;
+  else delete root.dataset.pvtMinimalMode;
+  const nativePalette = !!fixedMode || skin === "technical" || skin === "redline" || skin === "compact";
   root.classList.toggle("pneuma-theme-technical", nativePalette);
   root.classList.toggle("pneuma-skin-compact", skin === "compact" || skin === "compact-hub");
   root.classList.remove("pneuma-theme-redline", "pneuma-theme-header");
@@ -92,7 +96,7 @@ function renderChatCardContent(message: ChatMessage, root: HTMLElement):void {
   header.append(identity);
 
   // Move actual nodes, preserving native delegated and direct event handlers.
-  const action = root.querySelector<HTMLElement>(".message-content > .rollcard > .rollcard-top");
+  const action = root.querySelector<HTMLElement>(":is(.pneuma-chat-section-content, .message-content) > .rollcard > :is(.pneuma-chat-section-heading, .rollcard-top)");
   if (action) {
     action.classList.add("pneuma-chat-action");
     header.append(action);
@@ -147,33 +151,50 @@ function renderChatCardContent(message: ChatMessage, root: HTMLElement):void {
   }
 }
 
-const chatSkinOrder = ["cyberpunk", "compact-hub", "technical", "compact", "off"] as const;
+const chatSkinOrder = ["cyberpunk", "compact-hub", "technical", "minimal-light", "minimal-dark", "compact", "off"] as const;
 let appliedSkin = 'cyberpunk';
 let skinChanges: Promise<unknown> = Promise.resolve();
 let skinRefresh: Promise<void> = Promise.resolve();
 
-/** ChatLog.render deliberately skips an already rendered v12 log. Rebuild only
- * mounted messages with native getHTML, leaving the composer and scroll intact. */
+/** Ask Foundry to refresh active notifications so dismiss controls and expiry stay attached. */
 async function refreshMountedChatCards(): Promise<void> {
-  const roots = Array.from(document.querySelectorAll<HTMLElement>('.chat-message[data-message-id]'));
-  const scroll = Array.from(document.querySelectorAll<HTMLElement>('#chat-log, #chat-log-popout'))
-    .map(root => ({root, top: root.scrollTop}));
-  try {
+  const notifications = new Set(Array.from(document.querySelectorAll<HTMLElement>('#chat-notifications .chat-message[data-message-id]'), row => row.dataset.messageId!));
+  const refreshed = new Set<string>();
+  const chat = ui.chat as typeof ui.chat & {updateMessage?(message: ChatMessage, options: {notify: boolean}): Promise<void>};
+  for (const id of notifications) {
+    const message = game.messages?.get(id);
+    if (!message || !('renderHTML' in message) || !chat?.updateMessage) continue;
+    await chat.updateMessage(message as ChatMessage, {notify: false});
+    refreshed.add(id);
+  }
+  for (const popout of Array.from(document.querySelectorAll<HTMLElement>('.application.chat-popout'))) {
+    const id = popout.querySelector<HTMLElement>('.chat-message[data-message-id]')?.dataset.messageId;
+    const apps = id ? game.messages?.get(id)?.apps : undefined;
+    const app = apps ? Reflect.get(apps, popout.id) : undefined;
+    if (app) await app.render(true);
+  }
+  for (const scroll of Array.from(document.querySelectorAll<HTMLElement>('.chat-scroll'))) {
+    const roots = Array.from(scroll.querySelectorAll<HTMLElement>('.chat-log > .chat-message[data-message-id]'));
     for (const root of roots) {
       const message = game.messages?.get(root.dataset.messageId!);
-      if (!message || !root.isConnected) continue;
-      const html = await message.getHTML();
-      if (root.isConnected) root.replaceWith(...Array.from(html));
+      if (!message || refreshed.has(root.dataset.messageId!) || !root.isConnected) continue;
+      const replacement = await (message as ChatMessage & {renderHTML(): Promise<HTMLElement>}).renderHTML();
+      if (!root.isConnected) continue;
+      const expanded = Array.from(root.querySelectorAll('[data-action="expandRoll"]'), el => el.classList.contains('expanded'));
+      replacement.querySelectorAll('[data-action="expandRoll"]').forEach((el, i) => el.classList.toggle('expanded', !!expanded[i]));
+      replacement.hidden = root.hidden;
+      const top = scroll.scrollTop;
+      const atBottom = scroll.scrollHeight - scroll.clientHeight - top <= 1;
+      root.replaceWith(replacement);
+      scroll.scrollTop = atBottom ? scroll.scrollHeight : top;
     }
-  } finally {
-    for (const {root, top} of scroll) if (root.isConnected) root.scrollTop = top;
   }
 }
 export function registerChatCards(): void {
   game.keybindings!.register(MODULE_ID, "cycleChatSkin", {
     name: "Cycle chat styles",
-    hint: "Cycle all four chat skins and Visual Tools OFF on this client. Existing cards update immediately.",
-    editable: [{key:"KeyC", modifiers:["Alt", "Shift"]}],
+    hint: "Cycle all four chat skins and Visual Tools OFF for your user. Existing cards update immediately.",
+    editable: [{key:"KeyC", modifiers:[foundry.helpers.interaction.KeyboardManager.MODIFIER_KEYS.ALT, foundry.helpers.interaction.KeyboardManager.MODIFIER_KEYS.SHIFT]}],
     restricted: false, repeat: false,
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
     onUp: () => !!game.settings!.get(MODULE_ID, "chatCards"),
@@ -190,58 +211,48 @@ export function registerChatCards(): void {
   });
   game.settings!.register(MODULE_ID, "chatSkin", {
     name: "PNEUMA_VISUALTOOLS.ChatSkinName", hint: "PNEUMA_VISUALTOOLS.ChatSkinHint",
-    scope: "client", config: true, type: String, default: "cyberpunk",
-    choices: { cyberpunk: "PNEUMA_VISUALTOOLS.ChatSkinCyberpunk", "compact-hub": "PNEUMA_VISUALTOOLS.ChatSkinCompactHub", technical: "PNEUMA_VISUALTOOLS.ChatSkinTechnical", compact: "PNEUMA_VISUALTOOLS.ChatSkinCompact", off: "Off (hotkey)" },
+    scope: "user" as NativeSettingScope, config: true, type: String, default: "cyberpunk",
+    choices: { cyberpunk: "PNEUMA_VISUALTOOLS.ChatSkinCyberpunk", "compact-hub": "PNEUMA_VISUALTOOLS.ChatSkinCompactHub", technical: "PNEUMA_VISUALTOOLS.ChatSkinTechnical", "minimal-light": "PNEUMA_VISUALTOOLS.ChatSkinMinimalLight", "minimal-dark": "PNEUMA_VISUALTOOLS.ChatSkinMinimalDark", compact: "PNEUMA_VISUALTOOLS.ChatSkinCompact", off: "Off (native chat)" },
     onChange: (skin: string) => {
       const rebuild = skin === 'off' || appliedSkin === 'off';
       appliedSkin = skin;
       if (rebuild) {
         document.getElementById('pneuma-roll-popover')?.remove();
-        document.querySelectorAll<HTMLElement>('.pneuma-chat-composer, #chat, #chat-popout').forEach(root => {
-          root.classList.toggle('pneuma-chat-composer', skin !== 'off');
-          if (skin === 'off') root.classList.remove('pneuma-theme-technical', 'pneuma-theme-cyberpunk', 'pneuma-skin-compact');
-          else applyChatSkin(root, skin);
-        });
         skinRefresh = skinRefresh.catch(() => {}).then(refreshMountedChatCards);
         return skinRefresh;
       }
-      document.querySelectorAll<HTMLElement>(".chat-message.pneuma-chat-card, .pneuma-chat-composer")
+      document.querySelectorAll<HTMLElement>(".chat-message.pneuma-chat-card")
         .forEach(root => applyChatSkin(root, skin));
     },
   });
-  appliedSkin = game.settings!.get(MODULE_ID, 'chatSkin') || 'cyberpunk';
+  Hooks.once('setup', () => { appliedSkin = game.settings!.get(MODULE_ID, 'chatSkin') || 'cyberpunk'; });
   game.settings!.register(MODULE_ID, "chatCards", {
     name: "PNEUMA_VISUALTOOLS.ChatCardsName", hint: "PNEUMA_VISUALTOOLS.ChatCardsHint",
-    scope: "client", config: true, type: Boolean, default: true, requiresReload: true,
+    scope: "user" as NativeSettingScope, config: true, type: Boolean, default: true, requiresReload: true,
   });
   game.settings!.register(MODULE_ID, "chatPortraitSource", {
     name: "PNEUMA_VISUALTOOLS.ChatPortraitSourceName", hint: "PNEUMA_VISUALTOOLS.ChatPortraitSourceHint",
     // Foundry world settings are GM-controlled and shared by every client.
-    scope: "world", config: true, type: String, default: "token", requiresReload: true,
+    scope: "world", config: true, type: String, default: "actor", requiresReload: true,
     choices: { token: "PNEUMA_VISUALTOOLS.ChatTokenImage", actor: "PNEUMA_VISUALTOOLS.ChatActorImage" },
   });
-  game.settings!.register(MODULE_ID, "chatFallbackImage", {
+  const fallbackImageSetting = {
     name: "PNEUMA_VISUALTOOLS.ChatFallbackImageName", hint: "PNEUMA_VISUALTOOLS.ChatFallbackImageHint",
-    scope: "world", config: true, type: String, default: "", requiresReload: true,
-  });
+    scope: "world", config: true, filePicker: "image", type: String, default: "", requiresReload: true,
+  } as const;
+  game.settings!.register(MODULE_ID, "chatFallbackImage", fallbackImageSetting);
   // Register during init: saved chat history is rendered before the ready hook.
-  Hooks.on("renderChatLog", (_app: unknown, html: JQuery) => {
-    const root = html[0];
-    if (!root || !game.settings!.get(MODULE_ID, "chatCards") || game.settings!.get(MODULE_ID, 'chatSkin') === 'off') return;
-    root.classList.add('pneuma-chat-composer');
-    applyChatSkin(root, game.settings!.get(MODULE_ID, "chatSkin"));
-  });
-  Hooks.on("renderChatMessage", (message: ChatMessage, html: JQuery) => {
-    if (game.settings!.get(MODULE_ID, "chatCards") && game.settings!.get(MODULE_ID, 'chatSkin') !== 'off' && html[0]) {
+  Hooks.on("renderChatMessageHTML", (message: ChatMessage, root: HTMLElement) => {
+    if (game.settings!.get(MODULE_ID, "chatCards") && game.settings!.get(MODULE_ID, 'chatSkin') !== 'off') {
       const finish=globalThis.pneumaPerformance?.work(MODULE_ID,'chat.render',message.id ?? undefined);
-      renderChatCard(message, html[0]);
-      if (html[0].classList.contains('pneuma-chat-card')) {
-        if (!html[0].classList.contains('pneuma-layout-participants')) arrangeChatCard(html[0], message);
-        decorateRailDefender(message, html[0], {
+      renderChatCard(message, root);
+      if (root.classList.contains('pneuma-chat-card')) {
+        if (!root.classList.contains('pneuma-layout-participants')) arrangeChatCard(root, message);
+        decorateRailDefender(message, root, {
           preference: game.settings!.get(MODULE_ID, 'chatPortraitSource'),
           fallback: game.settings!.get(MODULE_ID, 'chatFallbackImage'), choose: choosePortrait,
         });
-        installRollPopovers(html[0]);
+        installRollPopovers(root);
       }
       finish?.();
     }

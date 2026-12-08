@@ -23,10 +23,10 @@ export function normalizeFlashSettings(raw:unknown,distance=2):FlashSettings {
    alpha:numeric(custom.alpha,base.alpha,0,1),bright,dim:Math.max(bright,numeric(custom.dim,id==='grenade'?7:base.dim*distance,0)),
    ...(['grenade','rocket'].includes(id)?{autoRadius:custom.autoRadius!==false}:{})};
  }
- return {matchAmmo:input.matchAmmo===true,profiles};
+ return {matchAmmo:input.matchAmmo===undefined || input.matchAmmo===true,profiles};
 }
 export function currentFlashSettings():FlashSettings {
- return normalizeFlashSettings(game.settings!.get('pneuma-visualtools','weaponLightSettings'),canvas.scene?.grid?.distance||2);
+ return normalizeFlashSettings(game.settings!.get('pneuma-visualtools','weaponLightSettings'),canvas?.scene?.grid?.distance||2);
 }
 export function weaponLightConfig(weapon:string,ammoColor?:string,areaRadius?:number):FlashCustomization&{vision:boolean} {
  const settings=currentFlashSettings(),id=['shotgun','grenade','rocket'].includes(weapon)?weapon:'gunfire';
@@ -39,7 +39,7 @@ export function weaponLightConfig(weapon:string,ammoColor?:string,areaRadius?:nu
 /** Combat Tools saves circle radius or square side length in canvas pixels. */
 export function attackBlastRadius(flags:unknown):number|undefined {
  const area=asRecord(asRecord(asRecord(flags)['pneuma-combattools']).aoe).area;
- const data=asRecord(area),length=Number(data.length),size=canvas.scene?.grid?.size,distance=canvas.scene?.grid?.distance;
+ const data=asRecord(area),length=Number(data.length),size=canvas?.scene?.grid?.size,distance=canvas?.scene?.grid?.distance;
  if(!(length>0)||!size||!distance)return;
  return length*(data.shape==='circle'?1:.5)*distance/size;
 }

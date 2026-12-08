@@ -17,15 +17,18 @@ assert.equal(choosePortrait("actor", null, null, "fallback.webp"), "fallback.web
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 700, height: 850 } });
+  // The metadata tab aligns to the outer border. scrollWidth starts at the inner edge.
+  await page.evaluate(() => {
+    window.cardOverflows = card => card.scrollWidth > card.clientWidth + parseFloat(getComputedStyle(card).borderRightWidth);
+  });
   const headerSource = await readFile(new URL("../dist/exchange-header.js", import.meta.url), "utf8");
   const presentationSource = await readFile(new URL("../dist/chat-presentation.js", import.meta.url), "utf8");
   const silhouettes = await readFile(new URL("../dist/weapon-silhouettes.js", import.meta.url), "utf8");
   const stripSilhouetteImport = text => text.replace('import { weaponSilhouette } from "./weapon-silhouettes.js";', "").replace('import { bindChatPortraitControls } from "./chat-portrait-controls.js";', '');
-  const source = (await readFile(new URL('../dist/chat-portrait-controls.js',import.meta.url),'utf8')) + (await readFile(new URL("../dist/chat-dice.js",import.meta.url),"utf8")) + silhouettes + stripSilhouetteImport(presentationSource).replace("import { replaceChatDice } from './chat-dice.js';", "") + stripSilhouetteImport(headerSource) + stripSilhouetteImport(await readFile(new URL("../dist/chat-cards.js", import.meta.url), "utf8")).replace('import { decorateExchangeHeader, decorateRailDefender } from "./exchange-header.js";', "").replace('import { arrangeChatCard, arrangeDamageSections, installRollPopovers } from "./chat-presentation.js";', "");
-  const css = (await Promise.all(["pneuma-visualtools.css", "chat-cards.css", "chat-hub.css"].map(file => readFile(new URL("../dist/" + file, import.meta.url), "utf8")))).join("\n");
-  await page.setContent('<style>:root{--cpr-background-chat-card-block:#c00000;--cpr-background-chat-card-block-before:#eee}*{box-sizing:border-box}body{font:14px sans-serif}.chat-message{list-style:none;width:300px;background:#ddd;margin:8px;padding:6px;border:1px solid #555}.hide{display:none}.d10-rollcard-data{display:grid;grid-template-areas:"dice total" "details details"}.d10-dice-div{grid-area:dice}.d10-number-div{grid-area:total}.d10-data-div{grid-area:details}.rollcard-subtitle{display:grid}.rollcard-subtitle-center{grid-area:subtitle-center}.rollcard-subtitle-right{grid-area:subtitle-right}</style>');
+  const source = (await readFile(new URL('../dist/chat-portrait-controls.js',import.meta.url),'utf8')) + (await readFile(new URL("../dist/chat-dice.js",import.meta.url),"utf8")) + silhouettes + stripSilhouetteImport(presentationSource).replace("import { renderTooltipDice } from './chat-dice.js';", "") + stripSilhouetteImport(headerSource) + stripSilhouetteImport(await readFile(new URL("../dist/chat-cards.js", import.meta.url), "utf8")).replace('import { decorateExchangeHeader, decorateRailDefender } from "./exchange-header.js";', "").replace('import { arrangeChatCard, arrangeDamageSections, installRollPopovers } from "./chat-presentation.js";', "");
+  const css = (await Promise.all(["pneuma-visualtools.css", "chat-cards.css", "chat-hub.css", "chat-theme.css", "chat-dice.css"].map(file => readFile(new URL("../dist/" + file, import.meta.url), "utf8")))).join("\n");
+  await page.setContent('<style>:root{--cpr-background-chat-card-block:#c00000;--cpr-background-chat-card-block-before:#eee}*{box-sizing:border-box}body{font:14px sans-serif}.chat-message:where(:not(.treatment-fixture)){list-style:none;width:300px;background:#ddd;margin:8px;padding:6px;border:1px solid #555}.hide{display:none}.d10-rollcard-data{display:grid;grid-template-areas:"dice total" "details details"}.d10-dice-div{grid-area:dice}.d10-number-div{grid-area:total}.d10-data-div{grid-area:details}.rollcard-subtitle{display:grid}.rollcard-subtitle-center{grid-area:subtitle-center}.rollcard-subtitle-right{grid-area:subtitle-right}</style>');
   await page.addStyleTag({ content: css });
-  await page.addStyleTag({content:await readFile(new URL("../dist/chat-theme.css",import.meta.url),"utf8")});
   await page.evaluate(() => {
     window.values = {chatCards:true,chatPortraitSource:"token",chatFallbackImage:""};
     window.game = {
@@ -33,17 +36,18 @@ try {
       settings:{set:async(_m,k,v)=>{await Promise.resolve();window.values[k]=v;window.registered[k].onChange?.(v);},get:(_m,k)=>window.values[k],register:(_m,k,v)=>{window.registered[k]=v;}},
       i18n:{localize:k=>k.split(".").pop()},user:{isGM:true},scenes:new Map(),actors:new Map()
     };
+    window.foundry={helpers:{interaction:{KeyboardManager:{MODIFIER_KEYS:{ALT:'Alt',SHIFT:'Shift'}}}}};
     window.registered = {};
     window.CONST = {KEYBINDING_PRECEDENCE:{PRIORITY:0}, CHAT_MESSAGE_STYLES:{OTHER:0,OOC:1,IC:2,EMOTE:3}};
     window.hooks = {};
     window.Hooks = {once:(n,f)=>{window.hooks[n]=f;},on:(n,f)=>{window.hooks[n]=f;}};
   });
-  await page.addScriptTag({ type:"module", content:source + '\nwindow.arrangeChatCard=arrangeChatCard;window.installRollPopovers=installRollPopovers;window.renderChatCard=(message,root)=>{renderChatCard(message,root);if(root.classList.contains("pneuma-chat-card"))arrangeChatCard(root,message);};window.registerChatCards=registerChatCards;' });
+  await page.addScriptTag({ type:"module", content:source + '\nwindow.arrangeChatCard=arrangeChatCard;window.installRollPopovers=installRollPopovers;window.replaceChatDice=replaceChatDice;window.renderChatCard=(message,root)=>{renderChatCard(message,root);if(root.classList.contains("pneuma-chat-card"))arrangeChatCard(root,message);};window.registerChatCards=registerChatCards;' });
   await page.waitForFunction(() => !!window.renderChatCard);
   await page.evaluate(() => {
     window.registerChatCards();
     // Foundry renders saved chat history before ready during a page reload.
-    if (typeof window.hooks.renderChatMessage !== "function") throw new Error("Chat customization must be registered before initial chat history renders");
+    if (typeof window.hooks.renderChatMessageHTML !== "function") throw new Error("Chat customization must be registered before initial chat history renders");
     const die = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><path fill="#642074" d="M40 0 80 40 40 80 0 40Z"/><text x="27" y="52" fill="#44ff55" font-size="36">8</text></svg>');
     window.fixture = (id, roll=true) => {
       const el=document.createElement("li"); el.id=id; el.className="chat-message";
@@ -58,20 +62,34 @@ try {
       return el;
     };
     window.msg={visible:true,blind:false,speaker:{},whisper:["u1","u2"],author:{id:"u1"}};
-    window.hooks.renderChatMessage(window.msg,[window.fixture("roll")]);
-    window.hooks.renderChatMessage(window.msg,[window.fixture("text",false)]);
+    window.hooks.renderChatMessageHTML(window.msg,window.fixture("roll"));
+    window.hooks.renderChatMessageHTML(window.msg,window.fixture("text",false));
   });
+  // Foundry 13.351 sidebar/tabs/chat/log.hbs and foundry2.css size messages through the chat list.
+  await page.addStyleTag({ content: `
+    @layer foundryTreatmentFixture {
+      .chat-sidebar .chat-log { width: 100%; max-width: 300px; }
+      .chat-sidebar ol.plain { list-style: none; margin: 0; padding: 0; }
+      .treatment-fixture { margin: 4px; padding: 8px; border: 2px solid transparent; }
+    }` });
   await page.evaluate(()=>{
+    const chat = document.createElement('section');
+    chat.className = 'tab chat-sidebar';
+    chat.innerHTML = '<div class="chat-scroll"><ol class="chat-log plain themed theme-light"></ol></div>';
+    document.body.append(chat);
+    const log = chat.querySelector('.chat-log');
     for(const legacy of [false,true]) {
       const card=window.fixture('treatment-'+legacy);
+      card.classList.add('message', 'flexcol', 'treatment-fixture');
+      log.append(card);
       card.querySelector('.rollcard').classList.add('pneuma-treatment-card');
       card.querySelector('.text-normal').textContent='QuickFix — Broken Ribs — Paramedic DV13';
       card.querySelector('.rollcard-subtitle-center').textContent='Skill';
       card.querySelector('[data-action="rollDamage"]').remove();
       card.querySelector('.message-content').insertAdjacentHTML('beforeend','<section class="pneuma-treatment-result"><p class="pneuma-treatment-patient">Torch → Treatment → Tabloid</p><p class="pneuma-combat-outcome">Fail · 13 vs DV13</p></section>');
       const msg={...window.msg,flags:legacy?{}:{'pneuma-combattools':{medicalParticipants:{attackerName:'Torch',defenderName:'Tabloid',title:'QuickFix',action:'Treatment'}}}};
-      window.hooks.renderChatMessage(msg,[card]);
-      window.hooks.renderChatMessage(msg,[card]);
+      window.hooks.renderChatMessageHTML(msg,card);
+      window.hooks.renderChatMessageHTML(msg,card);
     }
   });
   for(const legacy of [false,true]) {
@@ -82,13 +100,20 @@ try {
     assert.equal(await card.locator('.pneuma-treatment-patient').isVisible(),false);
     assert.equal(await card.locator('.pneuma-combat-outcome').isVisible(),true);
     assert.equal(await card.locator('.pneuma-participant-rail').count(),1);
-    for(const width of [260,400]) {
-      await card.evaluate((el,width)=>el.style.width=width+'px',width);
-      assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth),'Treatment card must fit narrow chat');
-    }
+    const fitsSidebar = await card.evaluate(el => {
+      const list = el.parentElement.getBoundingClientRect();
+      const message = el.getBoundingClientRect();
+      return list.width === 300 && message.left >= list.left && message.right <= list.right
+        && el.parentElement.scrollWidth <= el.parentElement.clientWidth
+        && Array.from(el.querySelectorAll('*')).every(child => {
+          const box = child.getBoundingClientRect();
+          return !box.width || (box.left >= message.left && box.right <= message.right);
+        });
+    });
+    assert.ok(fitsSidebar, 'Treatment card must fit the Foundry v13 chat list');
   }
   await page.locator('#treatment-false').screenshot({path:'docs/treatment-rail-check.png'});
-  if(process.env.PNEUMA_TREATMENT_ONLY){console.log('Treatment participant rail, historical fallback, duplicate render and narrow layout checks passed.');await browser.close();process.exit(0);}
+  if(process.env.PNEUMA_TREATMENT_ONLY){console.log('Treatment participant rail, historical fallback, duplicate render and v13 sidebar layout checks passed.');await browser.close();process.exit(0);}
   assert.equal(await page.locator("#roll .pneuma-chat-portrait").count(),1);
   assert.equal(await page.locator("#text .pneuma-chat-portrait").count(),1);
   assert.equal(await page.locator("#roll .pneuma-chat-portrait img").count(),0);
@@ -111,20 +136,95 @@ try {
   assert.match(await page.locator('#pneuma-roll-popover').innerText(), /REF/);
   await page.locator("#roll [data-action=rollDamage]").click();
   assert.equal(await page.evaluate(()=>window.damageCalls),1);
-  for (const width of [260,300,400]) {
-    await page.locator("#roll").evaluate((el,w)=>el.style.width=w+"px",width);
-    const bounds=await page.locator("#roll .d10-dice-div img").evaluateAll(els=>els.map(el=>({y:el.getBoundingClientRect().y,right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width})));
-    assert.equal(bounds[1].y-bounds[0].y,36,"critical dice offset vertically"); assert.equal(bounds[1].right-bounds[0].right,36,"critical dice offset horizontally");
-    assert.ok(bounds.every(b=>b.width>0));
-    assert.equal(await page.locator("#roll").evaluate(el=>el.scrollWidth<=el.clientWidth),true,"card must not overflow");
+  await page.route(/^http:\/\/fixture\.test\/modules\/pneuma-visualtools\/dice-pneuma-[a-z0-9_]+\.webp$/,async route=>{
+    const file = new URL(route.request().url()).pathname.split('/').pop();
+    await route.fulfill({contentType:'image/webp',body:await readFile(new URL('../dist/'+file,import.meta.url))});
+  });
+  await page.evaluate(() => {
+    const base = document.createElement('base');
+    base.href = 'http://fixture.test/';
+    document.head.append(base);
+    for (const kind of ['success','failure']) {
+      const success = kind === 'success';
+      const initial = success ? 10 : 1;
+      for (const format of ['v13','legacy']) {
+        const card = window.fixture(`crit-${format}-${kind}`);
+        const group = card.querySelector('.d10-dice-div');
+        if (format === 'v13') {
+          // CPR 0.93 renders a Foundry Roll. Its RED die labels the extra result.
+          group.innerHTML = `<div class="dice-roll" data-action="expandRoll"><div class="dice-result">
+            <div class="dice-formula">1d10red</div><div class="dice-tooltip"><section class="tooltip-part">
+            <ol class="dice-rolls"><li class="roll die d10">${initial}</li>
+            <li class="roll die d10"><span class="cpr-crit-${kind}">${success ? '+' : '-'}4</span></li></ol>
+            </section></div><h4 class="dice-total">23</h4></div></div>`;
+        } else {
+          const src = 'systems/cyberpunk-red-core/icons/dice/red/d10_';
+          group.innerHTML = `<img class="d10" src="${src}${initial}_${success ? 'preem' : 'fail'}.svg">
+            <i class="fas fa-${success ? 'plus' : 'minus'}"></i><img class="d10" src="${src}4.svg">`;
+        }
+        window.hooks.renderChatMessageHTML(window.msg,card);
+        window.replaceChatDice(card);
+      }
+    }
+  });
+  const critCards = page.locator('[id^="crit-v13-"], [id^="crit-legacy-"]');
+  assert.equal(await critCards.locator('.pvt-critical-pair').count(),2);
+  await critCards.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+  for (const skin of ['cyberpunk','technical','minimal-light','minimal-dark','compact','compact-hub']) {
+    await page.evaluate(s => window.registered.chatSkin.onChange(s),skin);
+    for (const width of [260,300,400]) {
+      const cases = await critCards.evaluateAll((cards,w) => cards.map(card => {
+        card.style.width = w+'px';
+        const group = card.querySelector('.d10-dice-div');
+        const [first, second] = Array.from(group.querySelectorAll('img'), img => img.getBoundingClientRect());
+        const total = card.querySelector('.d10-number-div').getBoundingClientRect();
+        const sign = group.querySelector('i, .pvt-die-operator');
+        return {
+          id:card.id, gap:second.left-first.right, offset:second.top-first.top,
+          square:[first,second].every(r=>r.width>0 && Math.abs(r.width-r.height)<1),
+          fits:first.left>=group.getBoundingClientRect().left-1 && second.right<=group.getBoundingClientRect().right+1 &&
+            second.right<=total.left+1 && total.right<=card.getBoundingClientRect().right+1,
+          signHidden:sign.getClientRects().length===0,
+        };
+      }),width);
+      for (const {id,gap,offset,square,fits,signHidden} of cases) {
+        assert.ok(Math.abs(gap-2)<1 && Math.abs(offset)<1 && square && fits && signHidden,
+          `${id} at ${skin}/${width}: ${JSON.stringify({gap,offset,square,fits,signHidden})}`);
+      }
+    }
   }
+  await page.evaluate(()=>window.registered.chatSkin.onChange('cyberpunk'));
+  // If both bundled and native art fail, the displayed alt values still share the row.
+  await page.route('http://missing-art.test/**',route=>route.fulfill({status:404,body:''}));
+  await page.evaluate(() => {
+    const card = document.querySelector('#crit-v13-failure').cloneNode(true);
+    card.id = 'missing-critical-art';
+    card.style.width = '260px';
+    card.querySelector('.pvt-critical-pair').remove();
+    document.querySelector('base').href = 'http://missing-art.test/';
+    document.body.append(card);
+    window.replaceChatDice(card);
+  });
+  const failedFaces = page.locator('#missing-critical-art .pvt-critical-pair > img');
+  await page.waitForFunction(() => {
+    const faces = [...document.querySelectorAll('#missing-critical-art .pvt-critical-pair > img')];
+    return faces.length === 2 && faces.every(img=>img.src.includes('/icons/dice/') && img.complete && !img.naturalWidth);
+  });
+  assert.deepEqual(await failedFaces.evaluateAll(images=>images.map(img=>img.alt)),['1','4']);
+  assert.ok(await failedFaces.evaluateAll(images=>images.every(img=>{
+    const box = img.getBoundingClientRect();
+    return box.width>0 && Math.abs(box.width-box.height)<1;
+  })),'failed dice artwork retains square cells for both face values');
+  await page.locator('#missing-critical-art').evaluate(card=>card.remove());
+  await critCards.evaluateAll(cards=>cards.forEach(card=>card.remove()));
+  await page.locator('base').evaluate(base=>base.remove());
   await page.evaluate(()=>{
     window.values.chatCards=false;
-    window.hooks.renderChatMessage(window.msg,[window.fixture("disabled")]);
+    window.hooks.renderChatMessageHTML(window.msg,window.fixture("disabled"));
     window.values.chatCards=true;
-    window.hooks.renderChatMessage({...window.msg,visible:false},[window.fixture("hidden")]);
+    window.hooks.renderChatMessageHTML({...window.msg,visible:false},window.fixture("hidden"));
     window.game.user.isGM=false;
-    window.hooks.renderChatMessage({...window.msg,blind:true},[window.fixture("blind")]);
+    window.hooks.renderChatMessageHTML({...window.msg,blind:true},window.fixture("blind"));
     window.game.user.isGM=true;
     window.renderChatCard(window.msg,document.querySelector("#roll"));
   });
@@ -152,7 +252,7 @@ try {
     assert.equal(await page.locator('#'+id+' .roll-'+id).evaluate(el=>getComputedStyle(el).color),id==='success'?'rgb(54, 244, 111)':'rgb(255, 59, 69)');
     for(const width of [260,300,400]) {
       await page.locator('#'+id).evaluate((el,w)=>el.style.width=w+'px',width);
-      assert.ok(await page.locator('#'+id).evaluate(el=>el.scrollWidth<=el.clientWidth));
+      assert.ok(await page.locator('#'+id).evaluate(el=>!window.cardOverflows(el)));
     }
   }
   console.log('Inline success/failure frame-color regression and result widths passed.');
@@ -194,7 +294,7 @@ try {
   assert.equal(await page.evaluate(()=>window.damageCalls),2);
   for(const width of [260,300,400]) {
     await page.locator('#exchange').evaluate((el,w)=>el.style.width=w+'px',width);
-    assert.ok(await page.locator('#exchange').evaluate(el=>el.scrollWidth<=el.clientWidth),'exchange header overflow');
+    assert.ok(await page.locator('#exchange').evaluate(el=>!window.cardOverflows(el)),'exchange header overflow');
   }
   await page.locator('#exchange').evaluate(el=>el.style.width='300px');
   await page.locator('#exchange').screenshot({path:new URL('../docs/exchange-header-check.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
@@ -226,7 +326,7 @@ try {
   for(const width of [260,300,400]) {
     for(const id of ['weapon-art','area']) {
       await page.locator('#'+id).evaluate((el,w)=>el.style.width=w+'px',width);
-      assert.ok(await page.locator('#'+id).evaluate(el=>el.scrollWidth<=el.clientWidth),id+' overflow');
+      assert.ok(await page.locator('#'+id).evaluate(el=>!window.cardOverflows(el)),id+' overflow');
     }
     const full=await page.locator('#area .pneuma-aoe-targets').boundingBox();
     const card=await page.locator('#area').boundingBox();
@@ -267,7 +367,7 @@ try {
       assert.ok(section.y>=attack.y+attack.height-1,cls+' should follow the attack');
       assert.ok(section.y>=identity.y+identity.height-1,'identity rail must end before lower sections');
     }
-    assert.ok(await page.locator('#split-top').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.ok(await page.locator('#split-top').evaluate(el=>!window.cardOverflows(el)));
   }
   await page.locator('#split-top').evaluate(el=>el.style.width='300px');
   await page.locator('#split-top').screenshot({path:new URL('../docs/split-top-check.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
@@ -281,7 +381,7 @@ try {
     assert.ok(box.height<24,'privacy badge must stay text-height');
     assert.equal(await badge.evaluate(el=>getComputedStyle(el).textTransform),'uppercase');
     assert.equal(await badge.evaluate(el=>getComputedStyle(el).color),'rgb(216, 252, 255)');
-    assert.ok(await page.locator('#split-top').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.ok(await page.locator('#split-top').evaluate(el=>!window.cardOverflows(el)));
   }
   const rail=await page.locator('#split-top').evaluate(el=>{
     const style=getComputedStyle(el.querySelector('.pneuma-participant-rail'));
@@ -291,9 +391,9 @@ try {
   assert.ok(rail.width===76,'rail must not protrude into attack column');
   await page.locator('#split-top').screenshot({path:new URL('../docs/split-top-check.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
   console.log('Contained rail and prominent compact Blind/Self/Whisper badges passed.');
-  await page.addStyleTag({content:await readFile(new URL('../../PneumaCombatTools/src/styles/pneuma-combattools.css',import.meta.url),'utf8')});
+  await page.addStyleTag({content:await readFile(process.env.PNEUMA_COMBAT_TOOLS_CSS || new URL('../../PneumaCombatTools-v13/src/styles/pneuma-combattools.css',import.meta.url),'utf8')});
   await page.locator('#split-top .pneuma-resolution-result').evaluate(el=>{
-    el.innerHTML='<p class="pneuma-combat-outcome"><button class="pneuma-result-damage pneuma-chat-button pneuma-chat-icon" data-action="rollDamage" data-chat-role="action" data-chat-kind="action" aria-label="Roll damage"><i aria-hidden="true">♦</i></button><strong class="pneuma-result-summary">Pex <span class="pneuma-hit">hits</span> Rage</strong></p>';
+    el.innerHTML='<p class="pneuma-combat-outcome"><button class="pneuma-result-damage pneuma-chat-button pneuma-chat-button-roll-damage pneuma-chat-icon" data-action="rollDamage" data-chat-role="action" data-chat-kind="action" aria-label="Roll damage"><i aria-hidden="true">♦</i></button><strong class="pneuma-result-summary">Pex <span class="pneuma-hit">hits</span> Rage</strong></p>';
   });
   const damageButton=page.locator('#split-top .pneuma-result-damage');
   assert.ok((await damageButton.evaluate(el=>getComputedStyle(el,'::after').content)).includes('Roll damage'));
@@ -302,7 +402,7 @@ try {
     const label=await page.locator('#split-top .pneuma-result-summary').boundingBox();
     const button=await damageButton.boundingBox();
     assert.ok(button.x>=label.x+label.width-1,'damage action should sit to the right');
-    assert.ok(await page.locator('#split-top').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.ok(await page.locator('#split-top').evaluate(el=>!window.cardOverflows(el)));
   }
   const calls=await page.evaluate(()=>window.damageCalls);
   await damageButton.click();assert.equal(await page.evaluate(()=>window.damageCalls),calls+1);
@@ -312,7 +412,36 @@ try {
   await damageButton.evaluate(el=>{el.disabled=false;el.classList.remove('pneuma-chat-busy')});
   await page.locator('#split-top').evaluate(el=>el.style.width='300px');
   await page.locator('#split-top').screenshot({path:new URL('../docs/result-footer-check.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
-  console.log('Result footer label/layout, delegated damage action and busy state passed.');
+  // Exercise the public classes independently of the old Combat Tools selectors.
+  const tagged = await page.evaluate(() => {
+    const card = document.createElement('article');
+    card.className = 'chat-message pneuma-chat-card pneuma-chat-type-exchange pneuma-unified-header';
+    card.innerHTML = '<div class="pneuma-chat-section-content"><div>'
+      + '<section data-pneuma-section="attack" class="pneuma-chat-section pneuma-chat-section-attack"></section>'
+      + '<section data-pneuma-section="evade" class="pneuma-chat-section pneuma-chat-section-evade"></section>'
+      + '<section class="pneuma-chat-section-result pneuma-combat-outcome"><button class="pneuma-chat-button-roll-damage" aria-label="Roll damage"></button></section>'
+      + '<section class="pneuma-chat-section-damage-roll"><h4 class="pneuma-resolution-label">Damage roll</h4><div class="pneuma-resolution-body"></div></section>'
+      + '</div></div>';
+    document.body.append(card);
+    installRollPopovers(card);
+    const button = card.querySelector('button.pneuma-chat-button-roll-damage');
+    const label = getComputedStyle(button, '::after').content;
+    button.setAttribute('aria-busy', 'true');
+    const result = {
+      rows: card.querySelectorAll('.pvt-opening-row').length,
+      opposed: card.classList.contains('pvt-opposed-opening'),
+      damage: card.querySelector('.pneuma-chat-section-damage-roll h4').textContent,
+      label, busy: getComputedStyle(button, '::after').content
+    };
+    card.remove();
+    return result;
+  });
+  assert.equal(tagged.rows, 2);
+  assert.equal(tagged.opposed, true);
+  assert.equal(tagged.damage, 'Damage');
+  assert.match(tagged.label, /Roll damage/);
+  assert.doesNotMatch(tagged.busy, /Roll damage/);
+  console.log('Combat Tools public hooks and fallback result controls passed.');
   await page.locator('#split-top .message-content').evaluate(el=>{
     const recovery=document.createElement('section');recovery.className='pneuma-resolution-section pneuma-resolution-recovery';
     recovery.innerHTML='<h4 class="pneuma-resolution-label pneuma-resolution-recovery-label">Recovery</h4><div class="pneuma-resolution-body"><div class="pneuma-damage-recovery-controls"><button class="pneuma-chat-button" data-chat-role="gm" data-chat-kind="recovery"><i aria-hidden="true">⌁</i>Allow damage on miss</button></div></div>';
@@ -326,14 +455,14 @@ try {
     const button=await page.locator('#split-top .pneuma-damage-recovery-controls button').boundingBox();
     assert.ok(recovery.width>card.width-25,'late recovery must span card');
     assert.ok(button.width>130&&button.height<55,'recovery label must remain horizontal');
-    assert.ok(await page.locator('#split-top').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.ok(await page.locator('#split-top').evaluate(el=>!window.cardOverflows(el)));
   }
   assert.equal(await page.locator('#split-top .pneuma-miss').evaluate(el=>getComputedStyle(el).color),'rgb(255, 59, 69)');
   await page.locator('#split-top').evaluate(el=>el.style.width='300px');
   await page.locator('#split-top').screenshot({path:new URL('../docs/recovery-footer-check.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
   console.log('Late recovery full-width layout and vivid result colors passed.');
   assert.equal(await page.evaluate(()=>window.registered.chatSkin.default),'cyberpunk');
-  assert.equal(await page.evaluate(()=>window.registered.chatSkin.scope),'client');
+  assert.equal(await page.evaluate(()=>window.registered.chatSkin.scope),'user');
   assert.ok(await page.locator('#roll').evaluate(el=>el.classList.contains('pneuma-theme-cyberpunk')));
   await page.evaluate(()=>{
     window.values.chatSkin='technical';
@@ -365,7 +494,7 @@ try {
       assert.equal(await card.locator('.d10-number-div').first().evaluate(el=>getComputedStyle(el).color),ink);
       for(const width of [260,300,400]) {
         await card.evaluate((el,w)=>el.style.width=w+'px',width);
-        assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth),'technical '+kind+' overflow');
+        assert.ok(await card.evaluate(el=>!window.cardOverflows(el)),'technical '+kind+' overflow');
       }
       await card.evaluate(el=>el.style.width='300px');
     }
@@ -423,12 +552,12 @@ try {
     values.chatSkin='cyberpunk';registered.chatSkin.onChange('cyberpunk');
     const binding=bindings.cycleChatSkin,root=document.querySelector('#exchange'),node=root.querySelector('.pneuma-exchange-header');
     if(binding.repeat!==false||binding.restricted!==false)throw Error('Hotkey must be client accessible and not repeat while held');
-    for(const expected of ['compact-hub','technical','compact','off','cyberpunk']){
+    for(const expected of ['compact-hub','technical','minimal-light','minimal-dark','compact','off','cyberpunk']){
       if(!binding.onDown())throw Error('Hotkey not handled');
       await new Promise(resolve=>setTimeout(resolve,0));
       if(values.chatSkin!==expected||root.querySelector('.pneuma-exchange-header')!==node)throw Error('Cycle order or DOM preservation failed');
     }
-    for(let i=0;i<10;i++)binding.onDown();await new Promise(resolve=>setTimeout(resolve,0));
+    for(let i=0;i<14;i++)binding.onDown();await new Promise(resolve=>setTimeout(resolve,0));
     if(values.chatSkin!=='cyberpunk')throw Error('Rapid hotkey presses lost a step');
     values.chatCards=false;if(binding.onDown()!==false)throw Error('Disabled chat styling consumed hotkey');values.chatCards=true;
   });
@@ -475,7 +604,15 @@ try {
     assert.equal(await popupFrame.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
     assert.equal(await popupFrame.evaluate(el=>getComputedStyle(el).clipPath),'none');
     assert.equal(await popupFrame.evaluate(el=>getComputedStyle(el,'::before').display),'none');
-    assert.equal(await page.locator('#pneuma-roll-popover').evaluate(el=>getComputedStyle(el).backgroundColor),await redesigned.evaluate(el=>getComputedStyle(el).getPropertyValue('--pvt-bg').trim()).then(color=>page.evaluate(color=>{const el=document.createElement('div');el.style.color=color;document.body.append(el);const resolved=getComputedStyle(el).color;el.remove();return resolved},color)));
+    const expectedSurface = await redesigned.evaluate(card => {
+      const sample = document.createElement('span');
+      sample.style.background = 'color-mix(in srgb, var(--pvt-bg) 94%, var(--pvt-ink))';
+      card.append(sample);
+      const color = getComputedStyle(sample).backgroundColor;
+      sample.remove();
+      return color;
+    });
+    assert.equal(await page.locator('#pneuma-roll-popover').evaluate(el=>getComputedStyle(el).backgroundColor),expectedSurface);
   }
   await page.evaluate(()=>{
     const card=document.querySelector('#technical-native-light');
@@ -486,7 +623,7 @@ try {
   assert.match(await page.locator('#pneuma-roll-popover').innerText(),/3 \+ 4/);
   assert.equal(await page.locator('#damage-complete .d6-data-div').isVisible(),true);
   await page.locator('#damage-modified .d6-number-div').hover();
-  assert.equal(await page.locator('#pneuma-roll-popover .pneuma-popover-body').innerText(),'Damage modifier: +2');
+  assert.match(await page.locator('#pneuma-roll-popover .pneuma-popover-body').innerText(),/3 \+ 4\s+Damage modifier: \+2\s+Total\s+9$/);
   assert.equal(await page.locator('#damage-modified .d6-data-div').isVisible(),true);
   await page.evaluate(()=>{document.querySelector('#damage-complete').remove();document.querySelector('#damage-modified').remove()});
   for(const skin of ['cyberpunk','technical']) {
@@ -495,7 +632,7 @@ try {
     const card=page.locator('#technical-'+kind+'-'+mode);
     for(const width of [260,300,400]) {
       await card.evaluate((el,w)=>el.style.width=w+'px',width);
-      assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth),'participant layout overflow '+kind);
+      assert.ok(await card.evaluate(el=>!window.cardOverflows(el)),'participant layout overflow '+kind);
       assert.ok(await card.evaluate(el=>{
         const rail=el.querySelector('.pneuma-participant-rail').getBoundingClientRect();
         const portrait=el.querySelector('.pneuma-chat-portrait').getBoundingClientRect();
@@ -515,7 +652,7 @@ try {
   await page.evaluate(()=>{
     for(const [id,name] of [['name-spaces','Very Long Character Name'],['name-solid','VeryLongCharacterName']]) {
       const el=window.fixture(id); el.querySelector('.message-sender').textContent=name;
-      window.hooks.renderChatMessage(window.msg,[el]);
+      window.hooks.renderChatMessageHTML(window.msg,el);
     }
   });
   for(const id of ['name-spaces','name-solid']) {
@@ -530,16 +667,16 @@ try {
     for(const action of ['Grab','Break Grapple','Choke','Throw','Release']) {
       const card=window.fixture('grapple-'+action.replaceAll(' ','-'),false);
       card.querySelector('.message-content').innerHTML=`<section class="pneuma-grapple-card"><div class="rollcard"><div class="rollcard-top"><div class="cpr-block"><strong>${action}: Rage → Yam</strong></div></div><div class="rollcard-bottom"><p class="pneuma-grapple-note">Outcome remains here</p><button>Resolve</button></div></div></section>`;
-      window.hooks.renderChatMessage(window.msg,[card]);
+      window.hooks.renderChatMessageHTML(window.msg,card);
     }
     for(const thrown of [true,false]) {
       const card=window.fixture('grenade-'+thrown,false);
       card.querySelector('.message-content').innerHTML='<section class="rollcard pneuma-aoe-card"><div class="rollcard-top"><div class="cpr-block"><h3 class="pneuma-attack-name">Incendiary Grenade</h3></div></div><section class="pneuma-resolution-attack">Roll</section></section>';
-      window.hooks.renderChatMessage({...window.msg,flags:{'pneuma-combattools':{aoe:{exchange:{...(thrown?{thrownSource:{}}:{})}}}}},[card]);
+      window.hooks.renderChatMessageHTML({...window.msg,flags:{'pneuma-combattools':{aoe:{exchange:{...(thrown?{thrownSource:{}}:{})}}}}},card);
     }
     const card=window.fixture('private-netrunner',false);
     card.querySelector('.message-content').innerHTML='<div class="rollcard pneuma-quickhack-card"><div class="rollcard-top"><div class="cpr-block pneuma-quickhack-heading"><h3>Jack In</h3><p class="pneuma-quickhack-participants">Unknown Netrunner → Yam</p></div></div><p>Connection failed</p></div>';
-    window.hooks.renderChatMessage(window.msg,[card]);
+    window.hooks.renderChatMessageHTML(window.msg,card);
   });
   for (const action of ['Grab','Break Grapple','Release','Choke','Throw']) {
     assert.equal(await page.locator('#grapple-'+action.replaceAll(' ','-')+' .pneuma-rail-action').innerText(),action);
@@ -562,7 +699,7 @@ try {
     for(const [id,title,kind,area] of [['plain-grenade','Grenade','',true],['native-throw','Thrown Weapon','Throw',false],['native-melee','Heavy Melee','Attack',false]]) {
       const card=window.fixture(id,false);
       card.querySelector('.message-content').innerHTML=`<section class="rollcard ${area?'pneuma-aoe-card':''}"><div class="rollcard-top"><div class="cpr-block"><h3 class="pneuma-attack-name">${title}</h3><div class="rollcard-subtitle-center">${kind}</div></div></div><section class="pneuma-resolution-attack">Roll</section></section>`;
-      window.hooks.renderChatMessage({...window.msg,flags:{'pneuma-combattools':{aoe:{exchange:{thrownSource:{}}}}}},[card]);
+      window.hooks.renderChatMessageHTML({...window.msg,flags:{'pneuma-combattools':{aoe:{exchange:{thrownSource:{}}}}}},card);
     }
   });
   for(const [id,asset] of [['plain-grenade','grenade'],['native-throw','thrown-weapon'],['native-melee','heavy-melee']]) {
@@ -576,7 +713,7 @@ try {
   assert.equal(await page.locator('#grapple-Grab .pneuma-exchange-defender').evaluate(el=>el.nextElementSibling.classList.contains('pneuma-exchange-defender-image')),true);
   assert.equal(await page.locator('#grenade-true .pneuma-exchange-defender-image').count(),0,'grenade is not a defending actor');
   await page.evaluate(()=>{
-    const card=window.fixture('big-damage');window.hooks.renderChatMessage(window.msg,[card]);
+    const card=window.fixture('big-damage');window.hooks.renderChatMessageHTML(window.msg,card);
     const group=document.createElement('div');group.className='d6-dice-div';group.id='balanced-test';group.style.width='230px';
     card.querySelector('.message-content').append(group);
   });
@@ -604,16 +741,16 @@ try {
     const card=window.addExchange('complete-exchange');
     const content=card.querySelector('.message-content');
     const attack=content.querySelector('.pneuma-attack-result');
-    attack.classList.add('pneuma-resolution-attack','pneuma-roll-winner');
+    attack.classList.add('pneuma-resolution-attack','pneuma-chat-section-attack','pneuma-roll-winner');
     const ammo=document.createElement('span');ammo.className='rollcard-subtitle-2-center';ammo.textContent='Smart';attack.querySelector('.rollcard-subtitle').append(ammo);
-    const defense=attack.cloneNode(true);defense.className='pneuma-resolution-section pneuma-resolution-evade pneuma-defense-result pneuma-roll-loser';
+    const defense=attack.cloneNode(true);defense.className='pneuma-resolution-section pneuma-resolution-evade pneuma-chat-section-evade pneuma-defense-result pneuma-roll-loser';
     defense.querySelector('.rollcard-top').innerHTML='<div class="cpr-block"><div class="text-normal">Evasion</div></div>';
     defense.querySelector('.d10-data-details').classList.replace('d10-data-details','pneuma-defense-d10-data-details');
     defense.querySelector('[data-visible-element]').dataset.visibleElement='pneuma-defense-d10-data-details';
     defense.querySelector('.pneuma-defense-d10-data-details').textContent='DEX + 6 / Evasion + 2 / Total Mods: -2';
     defense.querySelector('.d10-number-div span').textContent='8';
     const wrapper=document.createElement('div');wrapper.className='pneuma-resolution-card';wrapper.append(attack,defense);content.append(wrapper);window.installRollPopovers(card);
-    window.hooks.renderChatMessage(window.exchangeMessage,[card]);
+    window.hooks.renderChatMessageHTML(window.exchangeMessage,card);
     const effects=document.createElement('section');effects.className='pneuma-attached-effects rollcard';effects.innerHTML='<h4>Rage — Effects</h4><div class="pneuma-instant-effect"><strong>Biotoxin DV15</strong> <button data-instant-action="resist">Resist</button> <button>Unaffected</button></div>';
     const application=document.createElement('div');application.className='pneuma-damage-result';application.innerHTML='<div class="pneuma-damage-heading">Damage <span class="pneuma-damage-ammo">Smart</span></div><div class="rollcard pneuma-damage-applied"><div class="pneuma-damage-applied-row"><span>Rage</span> <span class="pneuma-applied-number" data-action="toggleVisibility" data-visible-element="pneuma-applied-details-case">6</span> Body</div><div class="pneuma-applied-details pneuma-applied-details-case hide">Damage rolled 15 / Armor SP 9 / HP reduced 6<a data-action="reverseDamage" title="Reverse damage">Undo</a></div></div>';
     wrapper.append(application);content.append(effects);
@@ -627,7 +764,7 @@ try {
         const bounds=await page.locator('#complete-exchange '+selector).boundingBox();
         assert.ok(bounds.width>card.width-35,selector+' must span card at '+width);
       }
-      assert.ok(await page.locator('#complete-exchange').evaluate(el=>el.scrollWidth<=el.clientWidth),'complete card overflow');
+      assert.ok(await page.locator('#complete-exchange').evaluate(el=>!window.cardOverflows(el)),'complete card overflow');
       const sizes=await page.locator('#complete-exchange').evaluate(el=>['.pneuma-attack-result','.pneuma-defense-result'].map(sel=>{
         const section=el.querySelector(sel);return [section.querySelector('.d10-dice-div img').getBoundingClientRect().width,getComputedStyle(section.querySelector('.d10-number-div')).fontSize,section.querySelector('.d10-number-div').getBoundingClientRect().width,section.querySelector('.d10-number-div').getBoundingClientRect().height];
       }));
@@ -685,7 +822,7 @@ try {
   await page.evaluate(()=>{
     const root=window.fixture('native-application',false);
     root.querySelector('.message-content').innerHTML='<div class="rollcard"><div class="cpr-block"><div class="d6-number-div"><span data-action="toggleVisibility" data-visible-element="d6-data-details">6</span></div><div class="d6-data-div"><div class="d6-data-details hide">Armor SP 9 / HP reduced 6<a data-action="reverseDamage">Undo</a></div></div></div></div>';
-    window.hooks.renderChatMessage(window.msg,[root]);
+    window.hooks.renderChatMessageHTML(window.msg,root);
   });
   await page.locator('#native-application .d6-number-div').scrollIntoViewIfNeeded();
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -701,7 +838,7 @@ try {
     const roll=(value,label,html)=>`<details class="pneuma-inline-roll"><summary aria-label="${label} — show roll details">${value}</summary><div class="pneuma-inline-roll-details">${html}</div></details>`;
     const generic='<div class="dice-roll"><div class="dice-formula">3d6</div><div class="dice-tooltip" style="display:none"><section class="tooltip-part"><div class="part-header">3d6 <span>6</span></div><ol class="dice-rolls"><li class="roll die d6 min">1</li><li class="roll die d6">2</li><li class="roll die d6">3</li></ol></section></div><h4 class="dice-total">6</h4></div>';
     card.querySelector('.message-content').innerHTML='<div class="pneuma-instant-effect" data-state="applied" data-effect="poison"><strong>Poison DV13</strong> '+roll(9,'Resist Torture/Drugs','REF + 4; die 5')+' <span>6 direct HP damage; armor unchanged</span><span>Damage</span>'+roll(6,'Damage roll',generic)+'</div><div class="pneuma-instant-effect" data-state="resisted" data-effect="sleep"><strong>Sleep DV13</strong>'+roll(19,'Resist Torture/Drugs','Die 9 + 10')+'<span>Resisted</span></div><div class="pneuma-aoe-target" data-state="miss"><span>Rage</span><div class="pneuma-aoe-response">'+roll(18,'Evasion','Die 8 + 10')+'<button data-aoe-action="reset">Reset</button></div></div>';
-    window.hooks.renderChatMessage(window.msg,[card]);
+    window.hooks.renderChatMessageHTML(window.msg,card);
     window.installRollPopovers(card);window.installRollPopovers(card);
   });
   assert.equal(await page.locator('#mini-results .pneuma-mini-result-row').count(),4,'adapter stays idempotent');
@@ -715,7 +852,7 @@ try {
       }));
       for(const row of rows){assert.equal(row.width,32);assert.equal(row.height,row.effect?24:32);assert.ok(Math.abs(row.right-row.rowRight)<1);}
       assert.equal(rows[0].color,skin==='technical'?'rgb(183, 25, 36)':'rgb(255, 53, 77)');assert.equal(rows[1].color,skin==='technical'?'rgb(25, 25, 25)':'rgb(85, 220, 231)');assert.equal(rows[2].color,skin==='technical'?'rgb(40, 122, 53)':'rgb(32, 238, 121)');
-      assert.ok(await page.locator('#mini-results').evaluate(el=>el.scrollWidth<=el.clientWidth));
+      assert.ok(await page.locator('#mini-results').evaluate(el=>!window.cardOverflows(el)));
     }
   }
   assert.match(await page.locator('#mini-results').innerText(),/Poison DV13/);
@@ -724,11 +861,8 @@ try {
   const damage=page.locator('#mini-results [data-effect="poison"] .pneuma-mini-result-row').nth(1).locator('summary');
   await damage.scrollIntoViewIfNeeded();await damage.hover();
   assert.match(await page.locator('#pneuma-roll-popover').innerText(),/6 direct HP damage; armor unchanged/);
-  assert.equal(await page.locator('#pneuma-roll-popover .d6-dice-div img').count(),3);
+  assert.equal(await page.locator('#pneuma-roll-popover .pvt-tooltip-faces img').count(),3);
   assert.equal(await page.locator('#pneuma-roll-popover .dice-rolls').count(),0);
-  assert.match(await page.locator('#pneuma-roll-popover img').first().getAttribute('src'),/black\/d6_1.svg$/);
-  await page.evaluate(()=>{window.values.chatDiceEnabled=true;window.values.chatDiceSet='pneuma';});
-  await page.mouse.move(0,0);await damage.focus();
   assert.match(await page.locator('#pneuma-roll-popover img').first().getAttribute('src'),/dice-pneuma-d6_1.webp$/);
   assert.equal(await page.locator('#mini-results [data-aoe-action="reset"]').isVisible(), true);
   assert.equal(await page.locator('#mini-results .pvt-target-controls').count(),0);
@@ -746,7 +880,7 @@ try {
       `<div class="rollcard pneuma-damage-applied"><div class="pneuma-damage-applied-row"><span class="pneuma-applied-name">${name}</span><span class="pneuma-applied-number" data-action="toggleVisibility" data-visible-element="receipt-${index}">${22-index}</span><span class="pneuma-applied-location">Body</span></div><div class="pneuma-applied-details receipt-${index} hide">Armor SP 9<a data-action="reverseDamage">↶</a></div></div>`
       +(index>1?'<p class="pneuma-cover-up-damage">Cover Up: armor SP ×2; all worn head and body armor ablates ×2, including blocked damage.</p>':'' )).join('');
     card.querySelector('.message-content').append(applications);
-    window.hooks.renderChatMessage(window.exchangeMessage,[card]);
+    window.hooks.renderChatMessageHTML(window.exchangeMessage,card);
     window.installRollPopovers(card);window.installRollPopovers(card);
   });
   for(const skin of ['cyberpunk','technical']) {
@@ -755,7 +889,7 @@ try {
       await page.locator('#damage-receipts').evaluate((el,w)=>el.style.width=w+'px',width);
       const geometry=await page.locator('#damage-receipts').evaluate(card=>{
         const applications=card.querySelector('.pneuma-aoe-applications');
-        return {border:getComputedStyle(applications).borderTopWidth,overflow:card.scrollWidth>card.clientWidth,
+        return {border:getComputedStyle(applications).borderTopWidth,overflow:window.cardOverflows(card),
           notes:applications.querySelectorAll(':scope > .pneuma-cover-up-damage').length,
           rows:Array.from(applications.querySelectorAll('.pneuma-damage-applied-row')).map(row=>{
             const total=row.querySelector('.pneuma-applied-number').getBoundingClientRect();
@@ -771,21 +905,19 @@ try {
   console.log('Mini result rows, outcome colors, saved damage dice, armor hover, controls and two-skin widths passed.');
   await page.evaluate(()=>{
     const chat=document.createElement('section');chat.id='composer-check';chat.style.cssText='width:300px;padding:8px;background:#080f14';
-    chat.innerHTML='<div id="chat-controls"><select aria-label="Roll mode"><option>Public Roll</option><option>Private GM Roll</option></select><a tabindex="0" aria-label="Dice">⚄</a></div><form id="chat-form"><textarea id="chat-message" rows="4" placeholder="Type a message…"></textarea></form>';
-    document.body.append(chat);window.hooks.renderChatLog({},[chat]);
+    chat.innerHTML='<div id="chat-controls"><select aria-label="Roll mode"><option>Public Roll</option><option>Private GM Roll</option></select><a tabindex="0" aria-label="Dice">⚄</a></div><form class="chat-form" id="chat-form"><textarea id="chat-message" rows="4" placeholder="Type a message…"></textarea></form>';
+    document.body.append(chat);
   });
   await page.locator('#chat-message').fill('Draft message /roll 1d10');
   await page.locator('#chat-controls select').selectOption({label:'Private GM Roll'});
   assert.equal(await page.locator('#chat-controls select').inputValue(),'Private GM Roll');
-  await page.evaluate(()=>window.registered.chatSkin.onChange('cyberpunk'));
   const menuColors=await page.locator('#chat-controls select option').first().evaluate(el=>{
     const style=getComputedStyle(el);return {background:style.backgroundColor,text:style.color,scheme:getComputedStyle(el.parentElement).colorScheme};
   });
-  assert.equal(menuColors.background,'rgb(16, 26, 32)');
-  assert.equal(menuColors.text,'rgb(229, 239, 241)');
-  assert.equal(menuColors.scheme,'dark');
+
   for(const skin of ['cyberpunk','technical']) {
     await page.evaluate(skin=>window.registered.chatSkin.onChange(skin),skin);
+    assert.deepEqual(await page.locator('#chat-controls select option').first().evaluate(el=>{const style=getComputedStyle(el);return {background:style.backgroundColor,text:style.color,scheme:getComputedStyle(el.parentElement).colorScheme};}),menuColors);
     assert.equal(await page.locator('#chat-message').inputValue(),'Draft message /roll 1d10');
     for(const width of [260,300,400]) {
       await page.locator('#composer-check').evaluate((el,w)=>el.style.width=w+'px',width);
@@ -801,11 +933,11 @@ try {
   await page.evaluate(()=>{
     const card=window.fixture('release-portrait',false);
     card.querySelector('.message-content').innerHTML='<section class="pneuma-grapple-card"><div class="rollcard"><div class="rollcard-top"><div class="cpr-block"><strong>Release: Pex → Rage</strong></div></div><div class="rollcard-bottom">Pex released Rage (no Action).</div></div></section>';
-    window.hooks.renderChatMessage({...window.msg,flags:{'pneuma-combattools':{grappleParticipants:{target:{token:'Scene.s.Token.rage'}}}}},[card]);
+    window.hooks.renderChatMessageHTML({...window.msg,flags:{'pneuma-combattools':{grappleParticipants:{target:{token:'Scene.s.Token.rage'}}}}},card);
   });
   assert.equal(await page.locator('#release-portrait .pneuma-exchange-defender-image').count(),1);
   assert.doesNotMatch(await page.locator('#release-portrait .pneuma-exchange-defender-image').getAttribute('src'),/mystery-man/);
-  const actualDice=await Promise.all(['d10_skull','d10_5'].map(async name=>'data:image/webp;base64,'+(await readFile(new URL('../../PneumaChatDice/icons/dice/red-blue/'+name+'.webp',import.meta.url))).toString('base64')));
+  const actualDice=await Promise.all(['d10_preem','d10_5'].map(async name=>'data:image/webp;base64,'+(await readFile(new URL('../dist/dice-pneuma-'+name+'.webp',import.meta.url))).toString('base64')));
   await page.locator('#complete-exchange .d10-dice-div img').evaluateAll((images,sources)=>images.forEach((img,i)=>img.src=sources[i%2]),actualDice);
   for(const skin of ['cyberpunk','technical']) {
     await page.evaluate(skin=>window.registered.chatSkin.onChange(skin),skin);
@@ -830,17 +962,17 @@ try {
     skill.querySelector('.rollcard-subtitle-center').remove();
     skill.querySelector('.rollcard-top .cpr-block').insertAdjacentHTML('beforeend','<div class="text-small">Skill</div>');
     skill.querySelector('[data-action="rollDamage"]').remove();
-    window.hooks.renderChatMessage(window.msg,[skill]);
+    window.hooks.renderChatMessageHTML(window.msg,skill);
   });
   await page.evaluate(()=>{
     for(const [id,html] of [['get-up','<p class="pneuma-self-action-report">Pex gets up using their Action.</p>'],['reload','<p class="pneuma-ammo-notice" data-ammo-action="reload">Pex reloads Heavy Pistol</p>'],['change-ammo','<p class="pneuma-ammo-notice" data-ammo-action="change">Pex changes ammo in Heavy Pistol</p>']]) {
-      const card=window.fixture(id,false);card.querySelector('.message-content').innerHTML=html;window.hooks.renderChatMessage(window.msg,[card]);
+      const card=window.fixture(id,false);card.querySelector('.message-content').innerHTML=html;window.hooks.renderChatMessageHTML(window.msg,card);
     }
     const card=window.fixture('ma-recovery');
     card.querySelector('.rollcard-top .text-normal').textContent='MA Recovery — DV13';
     card.querySelector('[data-action="rollDamage"]').remove();
     card.querySelector('.message-content').insertAdjacentHTML('beforeend','<p class="pneuma-ma-recovery-result">MA Recovery succeeds: get up without spending an Action.</p>');
-    window.hooks.renderChatMessage(window.msg,[card]);
+    window.hooks.renderChatMessageHTML(window.msg,card);
   });
   for(const [id,action] of [['get-up','Get Up'],['reload','Reload'],['change-ammo','Change Ammo']]) {
     assert.equal(await page.locator('#'+id+' .pneuma-rail-action').innerText(),action);
@@ -849,7 +981,7 @@ try {
   await page.evaluate(()=>{
     const card=window.fixture('adhoc-damage',false);
     card.querySelector('.message-content').innerHTML='<section class="rollcard pneuma-manual-card" data-manual-kind="damage"><h3>Custom blast</h3><div class="pneuma-damage-result"><div class="d6-rollcard-data"><div class="d6-number-div">12</div></div><button data-action="applyDamage">Apply</button></div></section>';
-    window.hooks.renderChatMessage(window.msg,[card]);
+    window.hooks.renderChatMessageHTML(window.msg,card);
   });
   assert.equal(await page.locator('#adhoc-damage .pneuma-rail-action').innerText(),'Damage');
   assert.equal(await page.locator('#adhoc-damage .pneuma-card-title h3').innerText(),'DAMAGE ROLL');
@@ -863,7 +995,7 @@ try {
     for(const [id,title] of [['critical-injury-label','Critical Injuries (Body)'],['d6-table-label','Table result']]) {
       const card=window.fixture(id,false);
       card.querySelector('.message-content').innerHTML=`<section class="rollcard"><div class="rollcard-top"><div class="cpr-block"><div class="text-normal">${title}</div></div></div><div class="d6-rollcard-data"><div class="d6-number-div">7</div></div></section>`;
-      window.hooks.renderChatMessage(window.msg,[card]);
+      window.hooks.renderChatMessageHTML(window.msg,card);
     }
   });
   assert.equal(await page.locator('#critical-injury-label .pneuma-rail-action').innerText(),'Critical Injury');
@@ -871,7 +1003,7 @@ try {
   await page.evaluate(()=>{
     const card=window.fixture('critical-head',false);
     card.querySelector('.message-content').innerHTML='<section class="rollcard"><div class="rollcard-top"><div class="cpr-block"><div class="text-normal">Lost Eye</div><div class="text-small">Critical Injuries (Head)</div><a data-action="injury">Apply injury</a></div></div><div class="d6-rollcard-data"><div class="d6-number-div">7</div></div></section>';
-    window.hooks.renderChatMessage(window.msg,[card]);
+    window.hooks.renderChatMessageHTML(window.msg,card);
   });
   assert.equal(await page.locator('#critical-head .pneuma-action-header h3').innerText(),'CRITICAL INJURY (HEAD)');
   assert.doesNotMatch(await page.locator('#critical-head .pneuma-action-header').innerText(),/Lost Eye/);
@@ -888,7 +1020,7 @@ try {
       card.querySelector('.rollcard-top .text-normal').textContent=title;
       card.querySelector('.rollcard-subtitle-center').textContent=kind;
       card.querySelector('[data-action="rollDamage"]').remove();
-      window.hooks.renderChatMessage(window.msg,[card]);
+      window.hooks.renderChatMessageHTML(window.msg,card);
     }
   });
   for(const [id,label] of [['stat-header','Stat'],['role-header','Role Ability'],['initiative-header','Initiative'],['damage-header','Suppression']]) {
@@ -919,7 +1051,7 @@ try {
           const primary=el.querySelector('.pvt-opening-row');
           const content=(primary ?? el.querySelector('.message-content')).getBoundingClientRect();
           const rail=el.querySelector('.pneuma-participant-rail').getBoundingClientRect();
-          return {below:!header || content.top>=header.bottom-1,right:content.left>=rail.right,overflow:el.scrollWidth>el.clientWidth};
+          return {below:!header || content.top>=header.bottom-1,right:content.left>=rail.right,overflow:window.cardOverflows(el)};
         });
         assert.ok(geometry.below,id+' roll follows title');assert.ok(geometry.right,id+' opening content stays beside rail');assert.equal(geometry.overflow,false,id+' overflow');
       }
@@ -1050,7 +1182,7 @@ try {
       assert.deepEqual(await measure('technical'),await measure('cyberpunk'),`shared geometry ${id}/${width}`);
     }
   }
-  assert.deepEqual(await page.evaluate(()=>Object.keys(registered.chatSkin.choices)),['cyberpunk','compact-hub','technical','compact','off']);
+  assert.deepEqual(await page.evaluate(()=>Object.keys(registered.chatSkin.choices)),['cyberpunk','compact-hub','technical','minimal-light','minimal-dark','compact','off']);
   await page.evaluate(()=>{
     registered.chatSkin.onChange('technical');
     const theme=document.querySelector('#theme-light');
@@ -1097,7 +1229,7 @@ try {
         : `<div class="rollcard pneuma-quickhack-card"><div class="rollcard-top"><div class="cpr-block pneuma-quickhack-heading"><h3>Force Out</h3><p class="pneuma-quickhack-participants">Pex → Rage</p></div></div>${rows}<section class="pneuma-resolution-section pneuma-resolution-result"><div class="cpr-block pneuma-quickhack-result">Connection ended</div></section></div>`;
       demo.append(card);
       card.style.cssText='--cpr-background-chat-card:#eaeaea;--cpr-text-chat-normal:#191919;--cpr-background-chat-card-block:#b90202;--cpr-background-chat-card-block-before:#eaeaea';
-      window.hooks.renderChatMessage(window.msg,[card]);
+      window.hooks.renderChatMessageHTML(window.msg,card);
     }
   });
   for(const skin of ['cyberpunk','technical']) {
@@ -1112,7 +1244,7 @@ try {
           const bounds=el.getBoundingClientRect();
           const rows=[...el.querySelectorAll('.pneuma-roll-winner, .pneuma-roll-loser')].map(row=>row.getBoundingClientRect());
           const divider=getComputedStyle(el.querySelector('.pvt-opposed-divider'),'::after');
-          return {flush:rows.every(row=>Math.abs(row.left-rail.right)<1 && Math.abs(row.right-(bounds.right-1))<1),gap:rows[1].top-rows[0].bottom,divider:parseFloat(divider.width),width:rows[1].width,overflow:el.scrollWidth>el.clientWidth};
+          return {flush:rows.every(row=>Math.abs(row.left-rail.right)<1 && Math.abs(row.right-(bounds.right-1))<1),gap:rows[1].top-rows[0].bottom,divider:parseFloat(divider.width),width:rows[1].width,overflow:window.cardOverflows(el)};
         });
         assert.ok(geometry.flush,family+' outcome paint reaches both right-frame edges');
         assert.equal(geometry.gap,0,family+' no blank strip between rolls');
@@ -1152,7 +1284,8 @@ try {
   await page.evaluate(()=>registered.chatSkin.onChange('technical'));
   const minimalBefore=await palette();
   await page.evaluate(()=>registered.chatSkin.onChange('cyberpunk'));
-  const greenStyle=await page.addStyleTag({content:await readFile(new URL('../../PneumaGreenTheme/styles/pneuma-green-theme.css',import.meta.url),'utf8')});
+  const greenTheme = process.env.PNEUMA_GREEN_THEME_CSS || new URL('../../PneumaGreenTheme/styles/pneuma-green-theme.css',import.meta.url);
+  const greenStyle=await page.addStyleTag({content:await readFile(greenTheme,'utf8')});
   assert.deepEqual(await palette(),hubBefore,'actual Green Theme must not repaint Hub');
   await page.evaluate(()=>registered.chatSkin.onChange('technical'));
   assert.notDeepEqual(await palette(),minimalBefore,'Minimal should follow Green Theme');

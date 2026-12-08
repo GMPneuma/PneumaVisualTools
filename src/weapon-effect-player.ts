@@ -269,7 +269,7 @@ function createAreaBurst(){
   const w=Math.max(...points.map(p=>p.x))-left+2,h=Math.max(...points.map(p=>p.y))-top+2;
   scale=Math.min(1,512/Math.max(w,h));mask.width=surface.width=Math.max(1,Math.ceil(w*scale));mask.height=surface.height=Math.max(1,Math.ceil(h*scale));
   polygons=cells.map(cell=>cell.map(p=>({x:(p.x-left)*scale,y:(p.y-top)*scale})));
-  const c=mask.getContext('2d')!;c.fillStyle='#fff';
+  const c=mask.getContext('2d', {willReadFrequently: true})!;c.fillStyle='#fff';
   c.beginPath();for(const poly of polygons){poly.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();}c.fill();
   const image=c.getImageData(0,0,mask.width,mask.height),d=new Float32Array(mask.width*mask.height),mw=mask.width,mh=mask.height;
   for(let i=0;i<d.length;i++)d[i]=image.data[i*4+3]!>240?10000:0;

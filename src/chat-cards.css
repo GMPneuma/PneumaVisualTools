@@ -70,7 +70,8 @@
 .chat-message.pneuma-chat-card :is(.pneuma-grapple-rolls > div, .pneuma-quickhack-roll) {
   margin: 0; padding: 3px var(--pvt-space) var(--pvt-space);
 }
-.chat-message.pneuma-chat-card :is(.pneuma-grapple-note, .pneuma-grapple-controls:not(:empty)) { margin: 0; padding: var(--pvt-space); }
+.chat-message.pneuma-chat-card .pneuma-grapple-note,
+.chat-message.pneuma-chat-card.pneuma-chat-type-grapple .pneuma-chat-section-actions:not(:empty) { margin: 0; padding: var(--pvt-space); }
 .chat-message.pneuma-chat-card::after {
   content: ""; position: absolute; bottom: 2px; left: var(--pvt-rail-width); right: 8px; height: 3px;
   background: var(--pvt-footer-trace); opacity: .65; pointer-events: none;
@@ -126,30 +127,31 @@
 
 /* Metadata tabs sit outside the card grid and never determine rail height. */
 .chat-message.pneuma-chat-card > .pneuma-card-meta {
-  position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 0;
+  position: absolute; left: -1px; right: -1px; bottom: 100%;
   display: flex; align-items: flex-end; justify-content: space-between; gap: 6px;
   z-index: 2; font-size: 10px; color: var(--pvt-muted);
 }
-.chat-message.pneuma-chat-card .pneuma-card-meta > .chat-mode-indicator {
-  box-sizing: border-box; display: inline-block; flex: 0 0 var(--pvt-rail-width);
-  width: var(--pvt-rail-width); height: auto; min-height: 0; margin: 0;
-  padding: 3px 2px 4px; border: 1px solid var(--pvt-accent);
-  border-left-width: 3px; border-bottom: 0; border-radius: 3px 3px 0 0;
-  background: var(--pvt-privacy-bg); color: var(--pvt-privacy-ink);
-  text-align: center; font-size: 9px; font-weight: 800; line-height: 1.2;
-  text-transform: uppercase; letter-spacing: 0; text-shadow: none; box-shadow: none;
+.chat-message.pneuma-chat-card .pneuma-card-meta > :is(.chat-mode-indicator, .message-metadata) {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  height: 19px; min-height: 0; margin: 0; padding: 0 6px;
+  border: 1px solid var(--pvt-frame); border-bottom: 0; border-radius: 3px 3px 0 0;
+  line-height: 1; text-shadow: none; box-shadow: none;
 }
-.chat-message.pneuma-chat-card .message-metadata {
-  display: flex; flex: 0 0 auto; align-items: center; gap: 5px;
-  margin-left: auto; padding: 2px 6px 3px; white-space: nowrap;
-  border: 1px solid var(--pvt-line); border-bottom: 0; border-radius: 3px 3px 0 0;
-  background: var(--pvt-bg); color: var(--pvt-muted); font-weight: 400; font-size: 10px; line-height: 1.2;
+.chat-message.pneuma-chat-card .pneuma-card-meta > .chat-mode-indicator {
+  flex: 0 0 calc(var(--pvt-rail-width) + 1px); border-right-color: var(--pvt-line);
+  background: var(--pvt-privacy-bg); color: var(--pvt-privacy-ink);
+  font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0;
+}
+.chat-message.pneuma-chat-card .pneuma-card-meta > .message-metadata {
+  flex: 0 0 auto; gap: 5px; margin-left: auto; white-space: nowrap;
+  background: var(--pvt-bg); color: var(--pvt-muted); font-weight: 400; font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .chat-message.pneuma-chat-card .message-metadata a { color: var(--pvt-muted); opacity: .8; }
 .chat-message.pneuma-chat-card .message-metadata a:is(:hover, :focus-visible) { color: var(--pvt-ink); opacity: 1; }
 .chat-message.pneuma-chat-card .pneuma-chat-privacy { cursor: pointer; }
 .chat-message.pneuma-chat-card .pneuma-chat-recipients:not([hidden]) {
-  position: absolute; left: var(--pvt-rail-width); bottom: 0; z-index: 3;
+  position: absolute; left: calc(var(--pvt-rail-width) + 1px); bottom: 0; z-index: 3;
   width: max-content; max-width: calc(100vw - 100px); min-height: 100%;
   box-sizing: border-box; margin: 0; padding: 4px 7px;
   border: 1px solid var(--pvt-line); border-left: 0;
@@ -230,8 +232,8 @@
 .chat-message.pneuma-chat-card .pneuma-popover-source { display: none !important; }
 .chat-message.pneuma-chat-card .pneuma-heading-check .rollcard-subtitle:has(> .pneuma-relocated-heading:only-child) { display: none; }
 .chat-message.pneuma-chat-card.pneuma-has-exchange-header :is(.pneuma-attack-result .rollcard-top .cpr-block > .text-normal, .pneuma-pending-title),
-.chat-message.pneuma-chat-card .pneuma-aoe-card .pneuma-resolution-attack .rollcard-top .text-normal,
-.chat-message.pneuma-chat-card :is(.pneuma-attack-result, .pneuma-resolution-attack, .pneuma-chat-action:has([data-action="rollDamage"])) .rollcard-subtitle-2-center { display: none; }
+.chat-message.pneuma-chat-card.pneuma-chat-type-aoe .pneuma-chat-section-attack .rollcard-top .text-normal,
+.chat-message.pneuma-chat-card :is(.pneuma-chat-section-attack, .pneuma-chat-action:has([data-action="rollDamage"])) .rollcard-subtitle-2-center { display: none; }
 .chat-message.pneuma-chat-card :is(.d10-rollcard-data, .d6-rollcard-data, .generic-rollcard-data) { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 5px; align-items: center; }
 .chat-message.pneuma-chat-card :is(.d10-data-div, .d6-data-div, .generic-data-div) { padding: 0; color: var(--pvt-muted); font-size: 11px; line-height: 1.35; }
 
@@ -245,12 +247,22 @@
   min-height: var(--pvt-die-size) !important; max-height: var(--pvt-die-size) !important;
   flex: 0 0 var(--pvt-die-size); padding: 0 !important; border: 0; background: none;
 }
-.chat-message.pneuma-chat-card .d10-dice-div:has(> img:nth-of-type(2)) {
-  display: grid; grid-template-columns: 36px 28px 36px; grid-template-rows: 36px 28px 36px; gap: 0;
+.chat-message.pneuma-chat-card :is(.d10-dice-div, .generic-dice-div) { --pvt-face-size:64px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-dice-div, .generic-dice-div) { --pvt-face-size:36px; }
+.chat-message.pneuma-chat-card :is(.d10-dice-div, .generic-dice-div) > .dice-roll:has(.pvt-critical-pair) { min-width:0; max-width:100%; }
+.chat-message.pneuma-chat-card :is(.d10-dice-div, .generic-dice-div):has(> img:nth-of-type(2)) {
+  display:flex; align-items:center; justify-content:center; gap:2px; flex-wrap:nowrap;
 }
-.chat-message.pneuma-chat-card .d10-dice-div:has(> img:nth-of-type(2)) > img { grid-column: 1 / 3; grid-row: 1 / 3; }
-.chat-message.pneuma-chat-card .d10-dice-div:has(> img:nth-of-type(2)) > img:nth-of-type(2) { grid-column: 2 / 4; grid-row: 2 / 4; z-index: 1; }
-.chat-message.pneuma-chat-card .d10-dice-div:has(> img:nth-of-type(2)) > i { display: none; }
+.chat-message.pneuma-chat-card :is(.d10-dice-div, .generic-dice-div):has(> img:nth-of-type(2)) > i { display:none; }
+.chat-message.pneuma-chat-card :is(.d10-dice-div, .generic-dice-div):has(> img:nth-of-type(2)) > img,
+.chat-message.pneuma-chat-card :is(.d10-dice-div, .generic-dice-div) .pvt-critical-pair > img {
+  position:static; transform:none; margin:0; flex:0 1 var(--pvt-face-size);
+  min-width:0 !important; max-width:100% !important; width:var(--pvt-face-size) !important;
+  height:auto !important; min-height:0 !important; max-height:none !important;
+}
+.chat-message.pneuma-chat-card :is(.d10-dice-div, .generic-dice-div) .pvt-critical-pair > img {
+  width:100% !important;
+}
 .chat-message.pneuma-chat-card .d6-dice-div { flex-wrap: wrap; }
 .chat-message.pneuma-chat-card .d6-dice-div.pneuma-balanced-dice { display: grid; justify-content: center; row-gap: 4px; }
 .chat-message.pneuma-chat-card .d6-dice-div img { --pvt-die-size: var(--pvt-damage-size, 44px); }
@@ -286,17 +298,17 @@
 }
 
 /* Additional sections and native module controls. */
-.chat-message.pneuma-chat-card :is(.pneuma-resolution-result, .pneuma-damage-result, .pneuma-attached-effects, .pneuma-resolution-recovery, .pneuma-grapple-explanation, .pneuma-critical-result) { border-top: 1px solid var(--pvt-line); }
+.chat-message.pneuma-chat-card :is(.pneuma-chat-section-result, .pneuma-damage-result, .pneuma-attached-effects, .pneuma-chat-section-recovery, .pneuma-grapple-explanation, .pneuma-critical-result) { border-top: 1px solid var(--pvt-line); }
 .chat-message.pneuma-chat-card :is(.pneuma-resolution-label, .pneuma-damage-heading, .pneuma-evasion-heading) { padding: 0; gap: 4px; font-size: 14px; line-height: 1.3; color: var(--pvt-section-ink); }
 .chat-message.pneuma-chat-card .pneuma-attack-subtitle { padding-inline: 0; gap: 4px; }
 .chat-message.pneuma-chat-card :is(.pneuma-damage-recipient, .pneuma-damage-status, .pneuma-damage-targets, .pneuma-damage-applied-row, .pneuma-mini-result-row, .pneuma-damage-ammo) { font-size: 14px; line-height: 1.35; }
 .chat-message.pneuma-chat-card .pneuma-damage-status { color: var(--pvt-ink); }
-.chat-message.pneuma-chat-card :is(.pneuma-resolution-recovery, .pneuma-critical-result) { padding-top: 6px; }
+.chat-message.pneuma-chat-card :is(.pneuma-chat-section-recovery, .pneuma-critical-result) { padding-top: 6px; }
 .chat-message.pneuma-chat-card .pneuma-grapple-explanation { margin-top: 0; }
 .chat-message.pneuma-chat-card .pneuma-quickhack-roll { min-width: 0; }
 .chat-message.pneuma-chat-card .pneuma-quickhack-result { padding: var(--pvt-space); }
 .chat-message.pneuma-chat-card .pvt-full-section { border-top: 1px solid var(--pvt-line); }
-.chat-message.pneuma-chat-card .pneuma-resolution-result { border-bottom: 1px solid var(--pvt-line); background: var(--pvt-result-bar-bg); }
+.chat-message.pneuma-chat-card .pneuma-chat-section-result { border-bottom: 1px solid var(--pvt-line); background: var(--pvt-result-bar-bg); }
 .chat-message.pneuma-chat-card .pneuma-combat-outcome { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; min-height: 30px; margin: 0; }
 .chat-message.pneuma-chat-card .pneuma-result-summary { order: 0; flex: 1 1 105px; position: relative; padding-left: 25px; font-size: 12px; line-height: 1.4; color: var(--pvt-ink); }
 .chat-message.pneuma-chat-card .pneuma-result-summary::before {
@@ -343,7 +355,7 @@
 .chat-message.pneuma-chat-card .pneuma-instant-effect button { width: auto; max-width: 100%; white-space: normal; }
 /* Combat Tools intentionally uses important button metrics. Override only
  * the icon-only damage button's footprint; its state rules retain ownership. */
-.chat-message.pneuma-chat-card .pneuma-combat-outcome .pneuma-result-damage[aria-label] {
+.chat-message.pneuma-chat-card .pneuma-combat-outcome .pneuma-chat-button-roll-damage[aria-label] {
   --pneuma-chat-button-background: var(--pvt-damage-button-bg);
   --pneuma-chat-button-color: var(--pvt-damage-button-ink);
   --pneuma-chat-button-border: var(--pvt-damage-button-border);
@@ -352,8 +364,12 @@
   padding: 4px 8px !important; margin-left: auto !important;
   --pneuma-chat-button-font-weight: 800; --pneuma-chat-button-font-size: 11px;
 }
-.chat-message.pneuma-chat-card .pneuma-result-damage[aria-label]:not(.pneuma-chat-busy)::after { content: attr(aria-label); text-transform: uppercase; letter-spacing: .04em; font-size: 11px; font-weight: 800; line-height: 1.3; }
+.chat-message.pneuma-chat-card .pneuma-combat-outcome .pneuma-chat-button-roll-damage[aria-label]:not([aria-busy="true"], .pneuma-chat-busy)::after { content: attr(aria-label); font-family:var(--pvt-card-font); text-transform:none; letter-spacing:normal; font-size:14px; font-weight:600; line-height: 1.3; }
 .chat-message.pneuma-chat-card .pneuma-damage-undo { font-size: 12px; margin-left: 6px; }
+
+.chat-message.pneuma-chat-card .pneuma-combat-outcome .pneuma-chat-button-reset-damage-roll { order:1; margin-left:auto; font-family:var(--pvt-card-font); }
+.chat-message.pneuma-chat-card .pneuma-damage-number:has(> .pneuma-critical-bonus) { margin-top:16px; }
+.chat-message.pneuma-chat-card .pneuma-damage-recipient > :is(.pneuma-chat-button-apply-damage, .pneuma-chat-button-apply-critical) { box-sizing:border-box; width:32px; height:32px; min-width:32px; min-height:32px; padding:0; border-radius:4px; }
 
 /* Compact secondary results retain their own 32px wells. */
 .chat-message.pneuma-chat-card .pneuma-inline-roll { margin: 0; vertical-align: middle; }
@@ -369,10 +385,10 @@
 .chat-message.pneuma-chat-card .pneuma-mini-result-row > :first-child { min-width: 0; }
 .chat-message.pneuma-chat-card .pneuma-mini-result-row > .pneuma-inline-roll { justify-self: end; }
 .chat-message.pneuma-chat-card .pneuma-mini-result-row > .pneuma-damage-undo { grid-column: 1 / -1; justify-self: end; }
-.chat-message.pneuma-chat-card :is(.pneuma-resolution-damage-apply, .pneuma-aoe-applications) {
+.chat-message.pneuma-chat-card :is(.pneuma-chat-section-damage-apply, .pneuma-aoe-applications) {
   border-top: 1px solid var(--pvt-line); margin-top: 0; padding-top: 4px;
 }
-.chat-message.pneuma-chat-card .pneuma-resolution-damage-apply .pneuma-aoe-applications {
+.chat-message.pneuma-chat-card .pneuma-chat-section-damage-apply .pneuma-aoe-applications {
   border-top: 0; padding-top: 0;
 }
 .chat-message.pneuma-chat-card .pneuma-aoe-resolution-target .pneuma-damage-applied-row > .pneuma-reversal-status {
@@ -434,7 +450,7 @@
   position: relative; padding: 4px 6px 4px 28px; min-height: 64px;
   border-top: 1px solid var(--pvt-line);
 }
-.chat-message.pneuma-chat-card .pneuma-resolution-damage-apply.pvt-section-rail { min-height: 76px; }
+.chat-message.pneuma-chat-card .pneuma-chat-section-damage-apply.pvt-section-rail { min-height: 76px; }
 .chat-message.pneuma-chat-card .pvt-section-rail > .pvt-section-rail-label {
   position: absolute; inset: 0 auto 0 0; width: 22px; margin: 0; padding: 0;
   display: flex; align-items: center; justify-content: center;
@@ -453,12 +469,12 @@
   display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; grid-column: 1 / -1;
 }
 .chat-message.pneuma-chat-card .pvt-damage-caption > .pneuma-damage-ammo { margin: 0; text-align: left; }
-.chat-message.pneuma-chat-card .pvt-damage-caption > button.pneuma-modify-damage {
+.chat-message.pneuma-chat-card .pvt-damage-caption > button.pneuma-chat-button-edit-damage {
   position: static; display: inline-grid; place-items: center; flex: 0 0 auto; box-sizing: border-box;
   width: 18px; height: 18px; min-width: 0; min-height: 0; padding: 0; margin: 0 0 0 auto; font-size: 10px; line-height: 1;
 }
-.chat-message.pneuma-chat-card .pvt-damage-caption > .pneuma-modify-damage > i { margin: 0; }
-.chat-message.pneuma-chat-card .pvt-damage-footer > :is(.pneuma-aoe-effects-picker, .pneuma-damage-effects-slot) {
+.chat-message.pneuma-chat-card .pvt-damage-caption > .pneuma-chat-button-edit-damage > i { margin: 0; }
+.chat-message.pneuma-chat-card .pvt-damage-footer > .pneuma-damage-effects-slot {
   min-width: 0; margin: 0 0 0 auto;
 }
 .chat-message.pneuma-chat-card .pvt-damage-footer > .pneuma-damage-ammo { margin: 0; text-align: left; }
@@ -466,14 +482,14 @@
 .chat-message.pneuma-chat-card .pvt-aoe-defenders > summary {
   cursor: pointer; padding: 3px 0; color: var(--pvt-muted); font-size: 12px;
 }
-.chat-message.pneuma-chat-card .pneuma-resolution-damage-roll > button.pvt-damage-toggle {
+.chat-message.pneuma-chat-card .pneuma-chat-section-damage-roll > button.pvt-damage-toggle {
   position: absolute; top: 0; left: 0; z-index: 2; box-sizing: border-box;
   width: 22px !important; height: 20px !important; min-height: 20px !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0;
   background: transparent !important; color: var(--pvt-ink) !important;
   box-shadow: none; cursor: pointer; font: 13px/20px sans-serif; text-align: center;
 }
-.chat-message.pneuma-chat-card .pneuma-resolution-damage-roll > .pvt-section-rail-label { padding-bottom: 20px; }
+.chat-message.pneuma-chat-card .pneuma-chat-section-damage-roll > .pvt-section-rail-label { padding-bottom: 20px; }
 .chat-message.pneuma-chat-card .pvt-damage-toggle:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 .chat-message.pneuma-chat-card .pvt-damage-collapsed.pvt-section-rail { min-height: 28px; padding: 4px 6px 4px 28px; }
 .chat-message.pneuma-chat-card .pvt-damage-collapsed > .pneuma-resolution-body { display: none; }
@@ -508,19 +524,6 @@
 #pneuma-roll-popover :is(.dice-rolls, .part-header) { justify-content: flex-end; }
 
 /* Composer geometry is shared; its palette comes from the selected theme. */
-.pneuma-chat-composer #chat-form { margin-top: 8px; padding: 0 4px 4px; }
-.pneuma-chat-composer #chat-message { box-sizing: border-box; width: 100%; padding: 10px 12px; background: var(--pvt-compose-bg); color: var(--pvt-compose-ink); border: 1px solid var(--pvt-compose-line); border-radius: 6px; box-shadow: inset 0 1px 3px #0002; text-shadow: none; font-family: inherit; font-size: 14px; line-height: 1.45; caret-color: var(--pvt-compose-accent); }
-.pneuma-chat-composer #chat-message::placeholder { color: var(--pvt-compose-muted); opacity: 1; }
-.pneuma-chat-composer #chat-message:focus { border-color: var(--pvt-compose-accent); outline: 1px solid var(--pvt-compose-accent); outline-offset: 1px; box-shadow: none; }
-.pneuma-chat-composer #chat-controls { padding: 5px 4px; gap: 6px; color: var(--pvt-compose-muted); }
-.pneuma-chat-composer #chat-controls :is(select, button) { background: var(--pvt-compose-bg); color: var(--pvt-compose-ink); border: 1px solid var(--pvt-compose-line); border-radius: 4px; font-family: inherit; font-size: 13px; text-shadow: none; box-shadow: none; }
-.pneuma-chat-composer #chat-controls a { color: var(--pvt-compose-muted); text-shadow: none; }
-.pneuma-chat-composer #chat-controls :is(a, button):hover { color: var(--pvt-compose-accent); }
-.pneuma-chat-composer #chat-controls :is(a, button, select):focus-visible { outline: 2px solid var(--pvt-compose-accent); outline-offset: 2px; }
-.pneuma-chat-composer #chat-controls select { color-scheme: var(--pvt-color-scheme); }
-.pneuma-chat-composer #chat-controls select :is(option, optgroup) { background-color: var(--pvt-compose-bg); color: var(--pvt-compose-ink); text-shadow: none; }
-.pneuma-chat-composer #chat-controls select option:disabled { color: var(--pvt-compose-muted); }
-.pneuma-chat-composer #chat-controls select option:checked { background-color: var(--pvt-compose-line); color: var(--pvt-compose-ink); }
 /* Protect the shared structure from native/sidebar and portrait-module layout rules.
  * These declarations apply only while Visual Tools owns the card. */
 :is(#chat-log, .chat-popout, body) .chat-message.pneuma-chat-card {
@@ -559,14 +562,14 @@
 .chat-message.pneuma-chat-card .pvt-target-controls > summary::-webkit-details-marker { display: none; }
 .chat-message.pneuma-chat-card .pvt-target-controls[open] { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .chat-message.pneuma-chat-card .pvt-target-controls > summary:focus-visible { outline: 2px solid var(--pvt-accent); }
-.chat-message.pneuma-chat-card .pneuma-aoe-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding-block: 4px; }
+.chat-message.pneuma-chat-card .pneuma-chat-section-area-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding-block: 4px; }
 .chat-message.pneuma-chat-card .pneuma-aoe-card > p { margin: 0; padding-block: 4px; font-size: 12px; line-height: 1.3; }
-.chat-message.pneuma-chat-card .pneuma-aoe-card .pneuma-resolution-result { padding-block: 4px; }
+.chat-message.pneuma-chat-card.pneuma-chat-type-aoe .pneuma-chat-section-result { padding-block: 4px; }
 
 /* Attack/defense roll spacing and secondary Evasion heading. */
-.chat-message.pneuma-chat-card :is(.pneuma-resolution-attack, .pneuma-attack-result, .pneuma-resolution-evade).pvt-opening-row { padding-block: 2px 4px; }
-.chat-message.pneuma-chat-card :is(.pneuma-resolution-attack, .pneuma-attack-result, .pneuma-resolution-evade) .cpr-block { padding-block: 2px; }
-.chat-message.pneuma-chat-card .pneuma-resolution-evade .rollcard-top .text-normal:not(.pneuma-exchange-weapon),
+.chat-message.pneuma-chat-card :is(.pneuma-chat-section-attack, .pneuma-chat-section-evade).pvt-opening-row { padding-block: 2px 4px; }
+.chat-message.pneuma-chat-card :is(.pneuma-chat-section-attack, .pneuma-chat-section-evade) .cpr-block { padding-block: 2px; }
+.chat-message.pneuma-chat-card .pneuma-chat-section-evade .rollcard-top .text-normal:not(.pneuma-exchange-weapon),
 .chat-message.pneuma-chat-card .rollcard-top .text-normal.pneuma-evasion-heading { font-size: 12px; line-height: 1.2; }
 
 /* Combat Tools owns the combined lower AoE recipient row. */
@@ -594,7 +597,7 @@
 .chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-dice-div, .generic-dice-div) img { --pvt-die-size: 36px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .d6-dice-div img { --pvt-die-size: var(--pvt-damage-size, 32px); }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pvt-section-rail { min-height: 40px; padding-block: 3px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-apply.pvt-section-rail { min-height: 44px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-apply.pvt-section-rail { min-height: 44px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact.pneuma-plain-chat > .message-content { padding-block: 4px; }
 
 /* Ultra Compact opposed rolls share a row while retaining native ancestry. */
@@ -603,12 +606,12 @@
 }
 .chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening .pneuma-action-header { grid-column: 2 / -1; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening .pvt-opening-row { grid-column: 2 / -1; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening :is(.pneuma-resolution-attack, .pneuma-attack-result).pvt-opening-row { grid-column: 2; grid-row: var(--pvt-opposed-row); }
-.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening .pneuma-resolution-evade.pvt-opening-row { grid-column: 3; grid-row: var(--pvt-opposed-row); }
+.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening .pneuma-chat-section-attack.pvt-opening-row { grid-column: 2; grid-row: var(--pvt-opposed-row); }
+.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening .pneuma-chat-section-evade.pvt-opening-row { grid-column: 3; grid-row: var(--pvt-opposed-row); }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-grapple-rolls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chat-message.pneuma-chat-card.pneuma-skin-compact :has(> .pneuma-quickhack-roll ~ .pneuma-quickhack-roll) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chat-message.pneuma-chat-card.pneuma-skin-compact :has(> .pneuma-quickhack-roll ~ .pneuma-quickhack-roll) > :not(.pneuma-quickhack-roll) { grid-column: 1 / -1; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.pneuma-resolution-evade, .pneuma-grapple-rolls > div + div, .pneuma-quickhack-roll + .pneuma-quickhack-roll).pvt-opposed-divider::after { right: auto; bottom: 0; width: 1px; height: auto; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.pneuma-chat-section-evade, .pneuma-grapple-rolls > div + div, .pneuma-quickhack-roll + .pneuma-quickhack-roll).pvt-opposed-divider::after { right: auto; bottom: 0; width: 1px; height: auto; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-rollcard-data, .d6-rollcard-data, .generic-rollcard-data) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; grid-template-areas: "dice total" "details details"; gap: 3px; align-items: center; }
 
 /* Compact roll rows own explicit cells; native single/critical positioning must
@@ -624,15 +627,9 @@
 }
 .chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-rollcard-data, .generic-rollcard-data) > :is(.d10-number-div, .generic-number-div) { grid-area: total; }
 
-/* Reduced diagonal pair: 36px faces offset 12px, inside a 48px footprint. */
-.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-rollcard-data, .generic-rollcard-data) > :is(.d10-dice-div, .generic-dice-div):has(> img:nth-of-type(2)) {
-  display: grid; grid-template-columns: 12px 24px 12px; grid-template-rows: 12px 24px 12px; gap: 0; width: 48px; justify-self: center;
-}
-.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-dice-div, .generic-dice-div):has(> img:nth-of-type(2)) > img { grid-column: 1 / 3; grid-row: 1 / 3; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-dice-div, .generic-dice-div):has(> img:nth-of-type(2)) > img:nth-of-type(2) { grid-column: 2 / 4; grid-row: 2 / 4; }
 /* Both opposed columns reserve the same label band, including empty attack headings. */
-.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening :is(.pneuma-resolution-attack, .pneuma-resolution-evade) .rollcard-top { min-height: 20px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening :is(.pneuma-resolution-attack, .pneuma-resolution-evade) .rollcard-top .cpr-block { padding-block: 2px; min-height: 20px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening :is(.pneuma-chat-section-attack, .pneuma-chat-section-evade) .rollcard-top { min-height: 20px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening :is(.pneuma-chat-section-attack, .pneuma-chat-section-evade) .rollcard-top .cpr-block { padding-block: 2px; min-height: 20px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact.pvt-opposed-opening .rollcard-top .text-normal:not(.pneuma-exchange-weapon) { margin: 0; font-size: 12px; line-height: 16px; }
 
 /* Slightly smaller controls and secondary results in Ultra Compact only. */
@@ -641,10 +638,10 @@
   --pneuma-chat-button-height: 24px; --pneuma-chat-button-font-size: 11px;
   --pneuma-chat-button-padding: 2px 4px;
 }
-.chat-message.pneuma-chat-card.pneuma-skin-compact button:not(.pneuma-chat-button):not(.pvt-damage-toggle, .pneuma-modify-damage) { min-height: 24px; height: auto; padding: 2px 4px; font-size: 11px; line-height: 1.2; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact button:not(.pneuma-chat-button):not(.pvt-damage-toggle, .pneuma-chat-button-edit-damage) { min-height: 24px; height: auto; padding: 2px 4px; font-size: 11px; line-height: 1.2; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact :is(.pneuma-aoe-target, .pneuma-aoe-resolution-target) .pneuma-chat-button { min-height: 24px !important; height: auto !important; padding: 2px 4px !important; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-combat-outcome .pneuma-result-damage[aria-label] { min-width: 84px !important; min-height: 26px !important; padding: 3px 6px !important; --pneuma-chat-button-font-size: 10px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-result-damage[aria-label]:not(.pneuma-chat-busy)::after { font-size: 10px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-combat-outcome .pneuma-chat-button-roll-damage[aria-label] { min-width: 84px !important; min-height: 26px !important; padding: 3px 6px !important; --pneuma-chat-button-font-size: 10px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-combat-outcome .pneuma-chat-button-roll-damage[aria-label]:not([aria-busy="true"], .pneuma-chat-busy)::after { font-size: 10px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-instant-effect { --pvt-mini-size: 24px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-instant-effect :is(.pneuma-inline-roll > summary, .pneuma-mini-value):is(.pvt-effect-resist-total, .pvt-effect-damage-total) { width: 28px; min-width: 28px; height: 22px; min-height: 22px; flex-basis: 28px; font-size: 14px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-aoe-resolution-target .pneuma-inline-roll > summary { min-height: 24px; font-size: 15px; }
@@ -654,22 +651,22 @@
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-action-header::after { height: 1px; clip-path: none; background: var(--pvt-frame); }
 
 /* Reduce nested damage/application gutters while retaining their section rails. */
-.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.pneuma-resolution-damage-roll, .pneuma-resolution-damage-apply).pvt-section-rail { padding: 2px 4px 2px 26px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .cpr-block { padding-block: 1px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact :is(.pneuma-chat-section-damage-roll, .pneuma-chat-section-damage-apply).pvt-section-rail { padding: 2px 4px 2px 26px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .cpr-block { padding-block: 1px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pvt-damage-footer { margin-top: 1px; gap: 3px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-apply .pneuma-damage-controls { padding: 0 2px 2px; gap: 1px 4px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-apply .pneuma-damage-recipient { gap: 3px; line-height: 1.2; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-apply .pneuma-damage-applications { margin-block: 0; padding-block: 0; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-apply .pneuma-damage-applications > .pneuma-damage-applied { padding-block: 1px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-apply .pneuma-mini-result-row { margin-block: 1px; gap: 2px 4px; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-apply .pneuma-damage-targets { margin-block: 2px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-apply .pneuma-damage-controls { padding: 0 2px 2px; gap: 1px 4px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-apply .pneuma-damage-recipient { gap: 3px; line-height: 1.2; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-apply .pneuma-damage-applications { margin-block: 0; padding-block: 0; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-apply .pneuma-damage-applications > .pneuma-damage-applied { padding-block: 1px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-apply .pneuma-mini-result-row { margin-block: 1px; gap: 2px 4px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-apply .pneuma-damage-targets { margin-block: 2px; }
 
 /* Ultra Compact multi-target density and damage/ammo spacing. */
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-rollcard-data { row-gap: 0; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-data-div { margin: 0; padding: 0; line-height: 1; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-dice-div.pneuma-balanced-dice { row-gap: 2px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-rollcard-data { row-gap: 0; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-data-div { margin: 0; padding: 0; line-height: 1; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-dice-div.pneuma-balanced-dice { row-gap: 2px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pvt-damage-footer { margin-top: 0; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .rollcard-bottom > .cpr-block { padding-bottom: 0; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .rollcard-bottom > .cpr-block { padding-bottom: 0; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-aoe-resolution-target { grid-template-columns: 20px minmax(40px, 1fr) auto; grid-template-rows: 24px auto; column-gap: 3px; padding-block: 1px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-aoe-resolution-target:has(> .pneuma-aoe-target-gm button) { grid-template-columns: 20px minmax(40px, 1fr) auto auto; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-aoe-resolution-target > img { width: 20px; height: 20px; }
@@ -682,19 +679,19 @@
 .chat-message.pneuma-chat-card.pneuma-skin-compact :is(.pneuma-aoe-damage-target, .pneuma-aoe-effect-target) { padding-block: 1px; }
 
 /* Keep the ammo caption outside the native dice grid. */
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .pneuma-damage-ammo:not([hidden]) { display: block; grid-column: 1 / -1; width: 100%; margin: 0; text-align: left; overflow-wrap: normal; word-break: normal; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-dice-div { grid-area: dice; width: 102px; justify-self: end; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-number-div { grid-area: total; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll > .pvt-section-rail-label { padding-bottom: 0; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .pneuma-damage-ammo:not([hidden], .pvt-damage-caption > *) { display: block; grid-column: 1 / -1; width: 100%; margin: 0; text-align: left; overflow-wrap: normal; word-break: normal; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-dice-div { grid-area: dice; width: 100%; justify-self: end; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-number-div { grid-area: total; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll > .pvt-section-rail-label { padding-bottom: 0; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pvt-damage-footer:empty { display: none; }
 
 /* Native damage grids must size to their smaller dice rather than reserve a
  * full-size dice/details row. Empty effect slots must not create a footer row. */
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-rollcard-data { grid-template-rows: auto auto; min-height: 0; height: auto; }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-dice-div { min-height: 0; height: auto; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-rollcard-data { grid-template-rows: auto auto; min-height: 0; height: auto; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-dice-div { min-height: 0; height: auto; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pvt-damage-footer:not(:has(button, a, input, select, .pneuma-damage-ammo:not([hidden]))) { display: none; }
 
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll.pvt-section-rail { min-height: 50px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll.pvt-section-rail { min-height: 50px; }
 
 /* Explicit cells cover ordinary skill, medical, role and generic cards too. */
 .chat-message.pneuma-chat-card.pneuma-skin-compact :is(.d10-rollcard-data, .d6-rollcard-data, .generic-rollcard-data) > :is(.d10-data-div, .d6-data-div, .generic-data-div) { grid-area: details; }
@@ -711,7 +708,7 @@
 }
 :is(#chat-log, .chat-popout, body) .chat-message.pneuma-chat-card.pneuma-skin-compact .d6-rollcard-data > .d6-dice-div { grid-area: dice !important; justify-self: start; }
 :is(#chat-log, .chat-popout, body) .chat-message.pneuma-chat-card.pneuma-skin-compact .d6-rollcard-data > .d6-number-div { grid-area: total !important; justify-self: end; }
-:is(#chat-log, .chat-popout, body) .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-resolution-damage-roll .d6-dice-div { justify-self: end; }
+:is(#chat-log, .chat-popout, body) .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-section-damage-roll .d6-dice-div { justify-self: end; }
 
 /* Native critical-injury descriptions belong below both dice and total. */
 .chat-message.pneuma-chat-card.pneuma-skin-compact .d6-rollcard-data > .rollcard-critinjury-data { grid-area: details; min-width: 0; }
@@ -725,3 +722,16 @@
 #pneuma-roll-popover tbody:last-child > tr > .pvt-roll-divider hr { border-top-width: 3px; }
 #pneuma-roll-popover .pvt-roll-table :is(.d10-dice-div, .d6-dice-div, .generic-dice-div) { border-bottom: 0; padding-bottom: 0; }
 #pneuma-roll-popover .pvt-roll-table tr.pneuma-popover-total > * { font-weight: 700; }
+
+#pneuma-roll-popover .pvt-roll-expression { white-space: nowrap; }
+
+/* One responsive row for native faces and the shared damage dice view. */
+.chat-message.pneuma-chat-card.pneuma-skin-compact .d6-rollcard-data > .d6-dice-div,
+.chat-message.pneuma-chat-card.pneuma-skin-compact .d6-dice-div .pvt-dice-view {
+  display:flex; flex-flow:row nowrap; width:100%; min-width:0; align-items:center; justify-content:center; gap:2px;
+}
+.chat-message.pneuma-chat-card.pneuma-skin-compact .d6-dice-div > .dice-roll { width:100%; min-width:0; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .d6-rollcard-data .d6-dice-div img {
+  flex:0 1 32px; width:32px !important; min-width:0 !important; max-width:32px !important;
+  height:auto !important; min-height:0 !important; max-height:32px !important; aspect-ratio:1;
+}

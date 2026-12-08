@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0 (unreleased)
+
+- Support Foundry VTT v13 and its native chat rendering. Soundboard and Scene Previews have moved to Scene Tools.
+- Add Quick Styles and a bottom dock for the Foundry player list, macro bar, and optional Combat Tools portraits.
+- Register attack animations and sounds during startup so they play on new attacks even when Foundry becomes ready immediately.
+- Keep critical and fumble dice square on narrow cards even when both the selected artwork and fallback images are unavailable. Both dice sit side by side with a 2 px gap.
+
 ## 1.0.2 - 2026-11-25
 
 - Align Save and Apply at the bottom right in Visual Skinning, Chat Dice Sets, and Attack Flash Lighting.

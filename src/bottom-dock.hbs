@@ -1,0 +1,6 @@
+<div>
+  <div class="form-group"><label for="pvt-dock-macro">Macro size</label><select id="pvt-dock-macro" name="macro">{{selectOptions sizes selected=macro}}</select></div>
+  {{#if combat}}<div class="form-group"><label for="pvt-dock-portrait">Combat portrait size</label><select id="pvt-dock-portrait" name="portrait">{{selectOptions portraits selected=portrait}}</select></div>{{/if}}
+  <div class="form-group"><label for="pvt-dock-full">Use full screen width</label><input id="pvt-dock-full" name="full" type="checkbox" {{checked full}}></div>
+  <footer><button type="button"><i class="fas fa-check"></i> Done</button></footer>
+</div>

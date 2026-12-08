@@ -33,7 +33,7 @@ export function registerRemainingEffects():void {
  const candidates=actorRefreshCandidates();
  const update=()=>{
   if(!ready)return;
-  const selected=canvas.tokens?.controlled?.filter(t=>t.actor?.isOwner&&t.isVisible),actor=selected?.length===1?selected[0]!.actor:game.user?.character;
+  const selected=canvas?.tokens?.controlled?.filter(t=>t.actor?.isOwner&&t.isVisible),actor=selected?.length===1?selected[0]!.actor:game.user?.character;
   const actors=candidates.take(actor);
   const now=Number(game.time?.worldTime??0);
   for(const [uuid,entries] of held)for(const [kind,entry] of entries)if(!entry.combat&&now>=entry.expires){entries.delete(kind);const set=cleared.get(uuid)??new Set<PatternKind>();set.add(kind);cleared.set(uuid,set);}
@@ -61,7 +61,7 @@ export function registerRemainingEffects():void {
  watchScreenTokenVisibility(sync);
  Hooks.once('ready',()=>{ready=true;sync();});
  Hooks.on('updateCombat',(combat:Combat,changes:Record<string,unknown>)=>{if(!combat.started||'round' in changes||'turn' in changes)clear(combat,!combat.started);else sync();});Hooks.on('deleteCombat',(combat:Combat)=>clear(combat,true));
- for(const hook of ['controlToken','deleteToken','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'])Hooks.on(hook,sync);
+ for(const hook of ['controlToken','deleteToken','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
  Hooks.on('canvasReady',()=>{candidates.all();sync();});
  Hooks.on('deleteToken',()=>{candidates.all();sync();});
  const forget=(uuid:string)=>{held.delete(uuid);cleared.delete(uuid);candidates.all();sync();};
@@ -69,7 +69,7 @@ export function registerRemainingEffects():void {
  Hooks.on('deleteToken',(token:TokenDocument)=>{if(!token.actorLink&&token.actor)forget(token.actor.uuid);});
  Hooks.on('updateWorldTime',()=>{candidates.time();sync();});
  Hooks.on('canvasTearDown',candidates.clear);
- for(const hook of ['updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'])Hooks.on(hook,(doc:Actor|Item|ActiveEffect)=>{candidates.mark(doc);sync(doc);});
+ for(const hook of ['updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'] as const)Hooks.on(hook,(doc:Actor|Item|ActiveEffect)=>{candidates.mark(doc);sync(doc);});
  Hooks.on('createToken',()=>{candidates.all();sync();});
  Hooks.on('updateToken',(_doc:TokenDocument,changes:Record<string,unknown>)=>{if(tokenEffectsChanged(changes)){if('actorId' in changes||'actorLink' in changes)candidates.all();else candidates.mark(_doc);sync();}});
  const stop=()=>{for(const screen of screens.values())screen.stop();};Hooks.on('canvasTearDown',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden){refresh.cancel();update();}else sync();});window.addEventListener('pagehide',stop);

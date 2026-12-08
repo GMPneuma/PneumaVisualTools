@@ -1,5 +1,5 @@
 import { weaponSilhouette } from "./weapon-silhouettes.js";
-import {replaceChatDice} from './chat-dice.js';
+import {renderTooltipDice} from './chat-dice.js';
 /** MIGRATION: visible-DOM presentation adapter only. Move with Combat Tools
  * rendering if needed; never changes rolls, flags, permissions or actions. */
 export function arrangeChatCard(root: HTMLElement, message?: ChatMessage): void {
@@ -31,7 +31,7 @@ export function arrangeChatCard(root: HTMLElement, message?: ChatMessage): void 
   // Use visible headings only; generic concealed attacks get no inferred art.
   for (const heading of Array.from(root.querySelectorAll<HTMLElement>('.pneuma-chat-action'))) {
     const attackKind = heading.querySelector('.rollcard-subtitle-center')?.textContent ?? '';
-    if (!heading.querySelector('[data-action="rollDamage"]') && !root.querySelector('.pneuma-aoe-card') && !/\b(attack|throw|autofire|suppressive fire)\b/i.test(attackKind)) continue;
+    if (!heading.querySelector('[data-action="rollDamage"]') && !(root.matches('.pneuma-chat-type-aoe') || root.querySelector('.pneuma-aoe-card')) && !/\b(attack|throw|autofire|suppressive fire)\b/i.test(attackKind)) continue;
     const title = heading.querySelector<HTMLElement>('.pneuma-attack-name, .text-normal, h3');
     let type: string | undefined;
     // Native custom weapon names still use their category, but only when the
@@ -39,7 +39,7 @@ export function arrangeChatCard(root: HTMLElement, message?: ChatMessage): void 
     const control = heading.querySelector<HTMLElement>('[data-action="rollDamage"]');
     if (control) {
       try {
-        const token = control.dataset.tokenId ? canvas.scene?.tokens.get(control.dataset.tokenId) : undefined;
+        const token = control.dataset.tokenId ? canvas?.scene?.tokens.get(control.dataset.tokenId) : undefined;
         const actor = token?.actor ?? (control.dataset.actorId ? game.actors?.get(control.dataset.actorId) : undefined);
         const item = control.dataset.itemId ? actor?.items.get(control.dataset.itemId) : undefined;
         if ((!token?.hidden || game.user!.isGM) && actor?.testUserPermission(game.user!, 'LIMITED') && item?.name === title?.textContent?.trim()) type = (item!.system as {weaponType?: string}).weaponType;
@@ -88,7 +88,7 @@ export function arrangeChatCard(root: HTMLElement, message?: ChatMessage): void 
  */
 export function arrangeCardSections(root: HTMLElement): void {
   if (!root.classList.contains('pneuma-unified-header')) return;
-  const content = root.querySelector<HTMLElement>(':scope > .message-content');
+  const content = root.querySelector<HTMLElement>(':scope > :is(.pneuma-chat-section-content, .message-content)');
   if (!content) return;
   const plain = root.classList.contains('pneuma-plain-chat');
   const markers = ['pvt-opening-row', 'pvt-section-flow', 'pvt-full-section', 'pvt-opening-stack', 'pvt-opposed-divider'];
@@ -108,12 +108,15 @@ export function arrangeCardSections(root: HTMLElement): void {
     mark(element, 'pvt-opening-row');
     property(element, '--pvt-row', String(row++));
   };
-  const sections = content.querySelector<HTMLElement>(':scope > .pneuma-resolution-card, :scope > .pneuma-aoe-card, :scope > .pneuma-scene-effect-card');
+  // Combat Tools puts the type on the message and the sections inside its card body.
+  const typed = root.matches('.pneuma-chat-type-exchange, .pneuma-chat-type-aoe, .pneuma-chat-type-scene-effect');
+  const taggedSection = typed ? content.querySelector<HTMLElement>(':scope > * > .pneuma-chat-section[data-pneuma-section]') : null;
+  const sections = taggedSection?.parentElement ?? content.querySelector<HTMLElement>(':scope > .pneuma-resolution-card, :scope > .pneuma-aoe-card, :scope > .pneuma-scene-effect-card');
   const grapple = content.querySelector<HTMLElement>(':scope > .pneuma-grapple-card');
   if (sections) {
     mark(content, 'pvt-section-flow'); mark(sections, 'pvt-section-flow');
     for (const child of Array.from(sections.children)) {
-      if (child instanceof HTMLElement && child.matches('.pneuma-resolution-attack, .pneuma-attack-result, .pneuma-resolution-pending, .pneuma-resolution-evade')) opening(child);
+      if (child instanceof HTMLElement && child.matches(':is(.pneuma-chat-section-attack, .pneuma-resolution-attack), .pneuma-attack-result, :is(.pneuma-chat-section-pending, .pneuma-resolution-pending), :is(.pneuma-chat-section-evade, .pneuma-resolution-evade)')) opening(child);
     }
   } else if (grapple) {
     mark(content, 'pvt-section-flow'); opening(grapple);
@@ -124,8 +127,8 @@ export function arrangeCardSections(root: HTMLElement): void {
   }
   property(root, '--pvt-opening-end', String(row));
   // Save the primary row for the optional side-by-side density layout.
-  const attack = sections?.querySelector<HTMLElement>(':scope > .pneuma-resolution-attack, :scope > .pneuma-attack-result');
-  const defense = sections?.querySelector<HTMLElement>(':scope > .pneuma-resolution-evade');
+  const attack = sections?.querySelector<HTMLElement>(':scope > :is(.pneuma-chat-section-attack, .pneuma-resolution-attack), :scope > .pneuma-attack-result');
+  const defense = sections?.querySelector<HTMLElement>(':scope > :is(.pneuma-chat-section-evade, .pneuma-resolution-evade)');
   root.classList.toggle('pvt-opposed-opening', Boolean(attack && defense));
   if (attack && defense) property(root, '--pvt-opposed-row', attack.style.getPropertyValue('--pvt-row'));
   else if (root.style.getPropertyValue('--pvt-opposed-row')) root.style.removeProperty('--pvt-opposed-row');
@@ -133,7 +136,7 @@ export function arrangeCardSections(root: HTMLElement): void {
     if (names.has('pvt-opening-row') && node.querySelector('.pneuma-grapple-rolls, .pneuma-quickhack-roll')) mark(node, 'pvt-opening-stack');
   }
   // An explicit marker replaces outcome-dependent selectors in theme styles.
-  root.querySelectorAll<HTMLElement>('.pneuma-resolution-evade, .pneuma-grapple-rolls > div + div, .pneuma-quickhack-roll + .pneuma-quickhack-roll')
+  root.querySelectorAll<HTMLElement>(':is(.pneuma-chat-section-evade, .pneuma-resolution-evade), .pneuma-grapple-rolls > div + div, .pneuma-quickhack-roll + .pneuma-quickhack-roll')
     .forEach(node => mark(node, 'pvt-opposed-divider'));
   for (const node of Array.from(previous)) {
     for (const name of markers) if (node.classList.contains(name) && !wanted.get(node)?.has(name)) node.classList.remove(name);
@@ -326,7 +329,7 @@ function arrangeRailAction(root: HTMLElement, message?: ChatMessage): void {
   const flags = (message?.flags as Record<string, {aoe?: {kind?: string; exchange?: {thrownSource?: unknown}}}> | undefined)?.['pneuma-combattools'];
   const aoe = flags?.aoe;
   const heading = root.querySelector<HTMLElement>('.pneuma-chat-action');
-  if (root.querySelector('.pneuma-aoe-card')) {
+  if ((root.matches('.pneuma-chat-type-aoe') || root.querySelector('.pneuma-aoe-card'))) {
     const title = heading?.textContent?.trim() ?? '';
     if (aoe?.exchange?.thrownSource && /grenade/i.test(title)) {
       setAction('Throw'); setTarget('Grenade');
@@ -339,7 +342,7 @@ function arrangeRailAction(root: HTMLElement, message?: ChatMessage): void {
       }
     } else if (aoe?.kind === 'suppression') setAction('Suppress');
     else setAction('Attack');
-  } else if (root.querySelector('.pneuma-exchange-header')) {
+  } else if (root.matches('.pneuma-chat-type-exchange') || root.querySelector('.pneuma-exchange-header')) {
     setAction('Attack');
   } else {
     const subtitle = heading?.querySelector<HTMLElement>('.rollcard-subtitle-center');
@@ -349,7 +352,7 @@ function arrangeRailAction(root: HTMLElement, message?: ChatMessage): void {
   }
   // Initial attack labels duplicate the rail verb. Keep weapon/ammunition,
   // defensive skill labels, pending-state messages and all outcome text.
-  root.querySelectorAll<HTMLElement>('.pneuma-attack-result .rollcard-subtitle-center, .pneuma-resolution-attack .rollcard-subtitle-center, .pneuma-resolution-attack-label').forEach(label => {
+  root.querySelectorAll<HTMLElement>('.pneuma-attack-result .rollcard-subtitle-center, :is(.pneuma-chat-section-attack, .pneuma-resolution-attack) .rollcard-subtitle-center, .pneuma-resolution-attack-label').forEach(label => {
     if (label.textContent?.trim() === 'Attack' && !label.querySelector('a, button')) label.classList.add('pneuma-relocated-heading');
   });
 }
@@ -366,25 +369,22 @@ const installedPopoverTriggers = new WeakSet<HTMLElement>();
  * Use available width; smaller areas retain balanced rows. */
 function balanceDamageDice(group: HTMLElement): void {
   const dice = Array.from(group.children).filter((node): node is HTMLImageElement => node instanceof HTMLImageElement);
+  if (!dice.length) return;
   const compact = !!group.closest(".pneuma-skin-compact");
-  if (compact) {
-    const fullWidth = !!group.closest('.pneuma-resolution-damage-roll');
-    const available = Math.max(34, (group.closest<HTMLElement>('.pneuma-chat-card')?.clientWidth ?? 310) - (fullWidth ? 68 : 100));
-    const targetWidth = Math.min(Math.min(6, dice.length) * 34, available) + 'px';
-    if (group.style.width !== targetWidth) group.style.width = targetWidth;
-  } else if (group.style.width) group.style.removeProperty('width');
+  if (group.style.width) group.style.removeProperty("width");
+  if (compact) return; // Compact faces share one responsive row in CSS.
   const width = group.clientWidth;
   if (!dice.length || !width) return;
   const previous = diceLayouts.get(group);
   if (previous?.width === width && previous.compact === compact && previous.dice.length === dice.length
     && previous.dice.every((die, index) => die === dice[index])) return;
   diceLayouts.set(group, {width, compact, dice});
-  const capacity = compact ? Math.min(6, dice.length) : Math.max(1, Math.floor((width + 2) / 46));
+  const capacity = Math.max(1, Math.floor((width + 2) / 46));
   const rows = Math.ceil(dice.length / capacity);
   const perRow = Math.floor(dice.length / rows), extra = dice.length % rows;
   const columns = perRow + (extra ? 1 : 0);
-  const size = compact ? Math.min(32, width / columns - 2) : Math.min(48, (width - (columns - 1) * 4) / columns);
-  const trackSize = compact ? size + 2 : size;
+  const size = Math.min(48, (width - (columns - 1) * 4) / columns);
+  const trackSize = size;
   group.style.setProperty('--pvt-damage-size', `${size}px`);
   group.style.gridTemplateColumns = `repeat(${columns * 2}, ${trackSize / 2}px)`;
   // Half-width tracks allow odd short rows to be centered exactly.
@@ -445,27 +445,6 @@ function isShown(element: Element): boolean {
   }
   return true;
 }
-/** Replace generic D6 tooltip tiles using only their saved, rendered faces. */
-function normalDamageDice(copy: HTMLElement): void {
-  for (const list of Array.from(copy.querySelectorAll<HTMLElement>('.dice-rolls'))) {
-    const faces = Array.from(list.children);
-    if (!faces.length || faces.some(die => !die.matches('.die.d6') || !/^[1-6]$/.test(die.textContent?.trim() ?? ''))) continue;
-    list.closest('.tooltip-part')?.classList.add('pneuma-dice-art-part');
-    const group = document.createElement('div'); group.className = 'd6-dice-div';
-    for (const die of faces) {
-      const face = die.textContent!.trim();
-      const native = `systems/cyberpunk-red-core/icons/dice/black/d6_${face}.svg`;
-      const image = document.createElement('img'); image.alt = `D6: ${face}`;
-      image.src = native;
-      image.addEventListener('error', () => { image.src = native; }, { once: true });
-      if (die.classList.contains('discarded')) image.style.opacity = '.4';
-      group.append(image);
-    }
-    list.replaceWith(group);
-    replaceChatDice(group);
-  }
-}
-
 /** Compact only already-rendered results; never reconstruct hidden roll data. */
 function arrangeMiniResults(root: HTMLElement): void {
   // Published receipt notes follow their native card. Keep each note with its
@@ -476,7 +455,7 @@ function arrangeMiniResults(root: HTMLElement): void {
     }
     const breakdown = receipt.querySelector('.pneuma-applied-details, .d6-data-details');
     if (breakdown) receipt.querySelectorAll(':scope > .pneuma-cover-up-damage').forEach(note => breakdown.append(note));
-    const undo=receipt.querySelector<HTMLElement>('[data-action="reverseDamage"]');
+    const undo=receipt.querySelector<HTMLElement>(':is(.pneuma-chat-button-reverse-damage, [data-action="reverseDamage"])');
     if(undo){
       undo.title ||= 'Reverse damage';undo.classList.add('pneuma-damage-undo');
       const row=receipt.querySelector('.pneuma-damage-applied-row');
@@ -646,10 +625,10 @@ const lateCardContent=[
   '.pneuma-inline-roll','.pneuma-effect-resistance','.pneuma-instant-damage','.pneuma-instant-effect',
   '.pneuma-aoe-response','.pneuma-damage-applied','.pneuma-damage-applied-row','.pneuma-applied-number',
   '.pneuma-resolution-card','.pneuma-aoe-card','.pneuma-scene-effect-card','.pneuma-grapple-card',
-  '.pneuma-resolution-attack','.pneuma-attack-result','.pneuma-resolution-pending','.pneuma-resolution-evade',
+  ':is(.pneuma-chat-section-attack, .pneuma-resolution-attack)','.pneuma-attack-result',':is(.pneuma-chat-section-pending, .pneuma-resolution-pending)',':is(.pneuma-chat-section-evade, .pneuma-resolution-evade)',
   '.pneuma-grapple-rolls','.pneuma-quickhack-roll','.pneuma-damage-heading','.pneuma-damage-ammo',
-  '.pneuma-resolution-damage-roll','.pneuma-resolution-damage-apply','.pneuma-resolution-effects',
-  '.pneuma-damage-result','.pneuma-attached-effects','.pvt-target-controls','[data-action="reverseDamage"]',
+  ':is(.pneuma-chat-section-damage-roll, .pneuma-resolution-damage-roll)',':is(.pneuma-chat-section-damage-apply, .pneuma-resolution-damage-apply)',':is(.pneuma-chat-section-effects, .pneuma-resolution-effects)',
+  '.pneuma-damage-result','.pneuma-attached-effects','.pvt-target-controls',':is(.pneuma-chat-button-reverse-damage, [data-action="reverseDamage"])',
 ].join(',');
 function relevantCardChange(record:MutationRecord):boolean {
   const nodes=[...Array.from(record.addedNodes),...Array.from(record.removedNodes)];
@@ -672,12 +651,12 @@ function installRollPopoversContent(root: HTMLElement):void {
   root.querySelectorAll<HTMLElement>('.pneuma-effect-resistance > strong, .pneuma-instant-damage > strong').forEach(total => {
     total.classList.add('pneuma-mini-value');
   });
-  for (const section of Array.from(root.querySelectorAll<HTMLElement>('.pneuma-resolution-damage-roll, .pneuma-resolution-damage-apply, .pneuma-resolution-effects, .pneuma-damage-result, .pneuma-attached-effects'))) {
+  for (const section of Array.from(root.querySelectorAll<HTMLElement>(':is(.pneuma-chat-section-damage-roll, .pneuma-resolution-damage-roll), :is(.pneuma-chat-section-damage-apply, .pneuma-resolution-damage-apply), :is(.pneuma-chat-section-effects, .pneuma-resolution-effects), .pneuma-damage-result, .pneuma-attached-effects'))) {
     if (section.closest('.pvt-section-rail') || section.classList.contains('pvt-section-rail')) continue;
     const heading = section.querySelector<HTMLElement>(':scope > .pneuma-resolution-label, :scope > .pneuma-damage-heading, :scope > h4');
     if (!heading) continue;
-    if (section.classList.contains('pneuma-resolution-damage-roll')) heading.textContent = 'Damage';
-    else if (section.classList.contains('pneuma-resolution-damage-apply')) heading.textContent = 'Apply';
+    if (section.matches('.pneuma-chat-section-damage-roll, .pneuma-resolution-damage-roll')) heading.textContent = 'Damage';
+    else if (section.matches('.pneuma-chat-section-damage-apply, .pneuma-resolution-damage-apply')) heading.textContent = 'Apply';
     section.classList.add('pvt-section-rail'); heading.classList.add('pvt-section-rail-label');
   }
   // MIGRATION: Combat Tools appends effects/application results after render.
@@ -750,7 +729,7 @@ function installRollPopoversContent(root: HTMLElement):void {
       details.className = 'pneuma-popover-source'; trigger.after(details);
     }
     // Keep native undo actionable outside the now-hover-only breakdown.
-    const undo = details?.querySelector<HTMLElement>('[data-action="reverseDamage"]');
+    const undo = details?.querySelector<HTMLElement>(':is(.pneuma-chat-button-reverse-damage, [data-action="reverseDamage"])');
     if (undo) {
       undo.title ||= 'Reverse damage'; undo.classList.add('pneuma-damage-undo');
       if (trigger.classList.contains('pneuma-applied-number')) trigger.parentElement?.append(undo);
@@ -779,7 +758,7 @@ function installRollPopoversContent(root: HTMLElement):void {
       const description = trigger.matches('.pneuma-applied-number') ? 'Applied damage'
         : effect ? `${effectName ? effectName + ' — ' : ''}${isEffectDamage ? 'Damage' : 'Resistance'}`
         : shortRollLabel
-          || (trigger.closest('.pneuma-resolution-evade, .pneuma-defense-result') ? 'Evasion roll'
+          || (trigger.closest(':is(.pneuma-chat-section-evade, .pneuma-resolution-evade), .pneuma-defense-result') ? 'Evasion roll'
             : trigger.matches('.d6-number-div') ? 'Damage roll' : 'Roll details');
       if (description.toLowerCase() !== 'roll details') {
         const label = document.createElement('div');
@@ -793,8 +772,7 @@ function installRollPopoversContent(root: HTMLElement):void {
       }
       const copy = details.cloneNode(true) as HTMLElement; copy.classList.remove('pneuma-popover-source');
       if (details.dataset.pneumaRollHtml) copy.innerHTML = details.dataset.pneumaRollHtml;
-      normalDamageDice(copy);
-      if (copy.querySelector('img')) replaceChatDice(copy);
+      renderTooltipDice(copy);
       copy.querySelectorAll('.d10-number-div, .d6-number-div, .generic-number-div, .dice-total, .rollcard-top').forEach(el => el.remove());
       for (const el of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]) {
         el.removeAttribute('id'); el.classList.remove('hide'); el.hidden = false;
@@ -806,13 +784,14 @@ function installRollPopoversContent(root: HTMLElement):void {
       body.append(table);
       groupRollDetails(copy, table);
       tidyPopoverDetails(copy);
-      const savedDice = copy.querySelector('.d10-dice-div, .d6-dice-div, .generic-dice-div, .dice-rolls');
+      const savedDice = copy.querySelector('.d10-dice-div, .d6-dice-div, .generic-dice-div, .dice-rolls, .pvt-tooltip-faces');
       const rollCell = rollSummaryCell(table, trigger.matches('.pneuma-applied-number') ? 'Details' : 'Roll');
       if (!savedDice && dice && !inline) {
-        const faces = dice.cloneNode(true) as HTMLElement;
+        const faces = (dice.querySelector('.pvt-dice-view') ?? dice).cloneNode(true) as HTMLElement;
         faces.classList.remove('hide');
         faces.hidden = false;
         faces.style.removeProperty('display');
+        const textPair = isShown(dice) && !!faces.querySelector('.pvt-die-operator, .fa-plus, .fa-minus');
         if (isShown(dice)) {
           // The faces are visible on the card. Repeat their values as text in the breakdown.
           for (const image of Array.from(faces.querySelectorAll<HTMLImageElement>('img'))) {
@@ -824,9 +803,26 @@ function installRollPopoversContent(root: HTMLElement):void {
             icon.replaceWith(document.createTextNode(icon.classList.contains('fa-minus') ? ' − ' : ' + '));
           }
         }
-        rollCell.append(faces);
+        if (textPair && !faces.querySelector('img')) {
+          // A text expression must not inherit the overlapping die-art grid.
+          const expression = document.createElement('span');
+          expression.className = 'pvt-roll-expression';
+          expression.textContent = faces.textContent?.trim().replace(/\s+/g, ' ') ?? '';
+          rollCell.append(expression);
+        } else rollCell.append(faces);
       }
       rollCell.append(copy);
+      const crit = trigger.querySelector<HTMLElement>(':scope > .pneuma-critical-bonus')?.dataset.label;
+      if (crit?.startsWith('Crit ')) {
+        const row = rollCell.closest('tbody')!.insertRow();
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = 'Crit';
+        row.append(heading);
+        const amount = row.insertCell();
+        amount.colSpan = rollCell.colSpan;
+        amount.textContent = crit.slice('Crit '.length);
+      }
       const total = rollSummaryCell(table, 'Total');
       total.textContent = trigger.textContent?.trim() ?? '';
       total.parentElement?.classList.add('pneuma-popover-total');
@@ -856,7 +852,7 @@ function installRollPopoversContent(root: HTMLElement):void {
 /** Retain native controls and calculations while compacting completed sections. */
 export function arrangeDamageSections(root: HTMLElement): void {
   const compact = root.classList.contains("pneuma-skin-compact");
-  for (const section of Array.from(root.querySelectorAll<HTMLElement>('.pneuma-resolution-damage-roll'))) {
+  for (const section of Array.from(root.querySelectorAll<HTMLElement>(':is(.pneuma-chat-section-damage-roll, .pneuma-resolution-damage-roll)'))) {
     const sectionLabel = section.querySelector<HTMLElement>(':scope > .pneuma-resolution-label');
     const sectionBody = section.querySelector<HTMLElement>(':scope > .pneuma-resolution-body');
     if (compact) {
@@ -884,7 +880,7 @@ export function arrangeDamageSections(root: HTMLElement): void {
       if (!footer) {
         footer = document.createElement('div'); footer.className = 'pvt-damage-footer'; body.append(footer);
       }
-      const picker = body.querySelector('.pneuma-aoe-effects-picker, .pneuma-damage-effects-slot');
+      const picker = body.querySelector(':scope > .pneuma-damage-effects-slot');
       if (picker && picker.parentElement !== footer) footer.append(picker);
       if (ammo) {
         ammo.hidden = /^basic$/i.test(ammo.textContent?.trim() ?? '');
@@ -897,7 +893,7 @@ export function arrangeDamageSections(root: HTMLElement): void {
     const footer = section.querySelector<HTMLElement>('.pvt-damage-footer');
     const roll = section.querySelector<HTMLElement>('.d6-rollcard-data');
     const ammo = section.querySelector<HTMLElement>('.pneuma-damage-ammo');
-    const pencil = section.querySelector<HTMLButtonElement>('button.pneuma-modify-damage');
+    const pencil = section.querySelector<HTMLButtonElement>('button:is(.pneuma-chat-button-edit-damage, .pneuma-modify-damage)');
     let caption = section.querySelector<HTMLElement>('.pvt-damage-caption');
     if (pencil && !caption) {
       caption = document.createElement('div');
@@ -919,14 +915,14 @@ export function arrangeDamageSections(root: HTMLElement): void {
     });
   }
   for (const card of Array.from(root.querySelectorAll<HTMLElement>('.pneuma-aoe-card'))) {
-    const rolled = !!card.querySelector('.pneuma-resolution-damage-roll :is(.d6-number-div, .dice-total, .generic-number-div)');
+    const rolled = !!card.querySelector(':is(.pneuma-chat-section-damage-roll, .pneuma-resolution-damage-roll) :is(.d6-number-div, .dice-total, .generic-number-div)');
     const list = card.querySelector<HTMLElement>('.pneuma-aoe-targets');
     if (!list) continue;
     const existing = list.closest<HTMLDetailsElement>('.pvt-aoe-defenders');
     if (!rolled) {
       if (existing) {
         const extras = Array.from(existing.children).filter(child => child !== list && child.tagName !== 'SUMMARY');
-        let anchor: Element = existing.closest('.pneuma-resolution-result') ?? existing;
+        let anchor: Element = existing.closest(':is(.pneuma-chat-section-result, .pneuma-resolution-result)') ?? existing;
         for (const extra of extras) { anchor.after(extra); anchor = extra; }
         existing.replaceWith(list);
       }

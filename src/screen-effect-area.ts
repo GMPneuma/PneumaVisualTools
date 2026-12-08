@@ -12,7 +12,7 @@ function observeSidebar(): void {
 }
 export function screenEffectBounds(){
  const width=innerWidth,element=document.getElementById('sidebar'),rect=element?.getBoundingClientRect();
- const expanded=!!element&&!element.classList.contains('collapsed')&&!!rect&&rect.width>60&&rect.right>=width-80;
+ const expanded=typeof ui !== "undefined" && ui.sidebar?.expanded && rect && rect.width > 0;
  const visible=expanded?Math.max(0,Math.min(width,rect!.left)):width;
  return {visible,fade:expanded?Math.min(110,width-visible):0};
 }

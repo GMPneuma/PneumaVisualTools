@@ -1,0 +1,25 @@
+<section class="standard-form">
+<p>Local visual test. Select one map token for token previews. Humanity previews are screen-only.</p>
+<div class="form-group">
+<label>Effect</label>
+<select name="effect">{{#each choices}}<option value="{{key}}">{{label}}</option>{{/each}}</select>
+</div>
+<div class="form-group">
+<label>Display</label>
+<select name="mode">
+<option value="both">Screen + selected token</option>
+<option value="screen">Screen only</option>
+<option value="token">Token only</option>
+</select>
+</div>
+<div class="form-group">
+<label>Seconds per effect</label>
+<input name="seconds" type="number" value="15" min="2" max="120">
+</div>
+<div style="display:flex;gap:6px;margin-top:12px">
+<button type="button" data-effect-preview>Preview</button>
+<button type="button" data-effect-tour>Play All</button>
+<button type="button" data-effect-stop>Stop</button>
+</div>
+<button type="button" data-effect-close>Close</button>
+</section>

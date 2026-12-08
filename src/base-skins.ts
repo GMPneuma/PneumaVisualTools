@@ -1,7 +1,7 @@
 import {contrast, onColor, type Palette, type ThemeMode} from './theme-palette.js';
 export const BASE_SKINS = [
-  {id:'default-dark',label:'Dark',mode:'dark'},
-  {id:'default-light',label:'Light',mode:'light'},
+  {id:'default-dark',label:'Cyberpunk Dark',mode:'dark'},
+  {id:'default-light',label:'Cyberpunk Light',mode:'light'},
   {id:'pneuma-dark',label:'Pneuma Dark',mode:'dark'},
   {id:'pneuma-light',label:'Pneuma Light',mode:'light'},
   {id:'pneuma-hub',label:'Pneuma Hub',mode:'dark'},
@@ -22,9 +22,9 @@ function baseRows(base:BaseSkin):{odd:string;even:string} {
   const n=BASE_SURFACES[base];
   return base==='pneuma-dark'?{odd:'#242424',even:'#3c3c3c'}:{odd:n.row,even:n.panel};
 }
-export function baseVariables(base:BaseSkin):Record<string,string> {
+export function baseVariables(base:BaseSkin, colors?:{background:string;field:string;text:string;border:string;accent:string}):Record<string,string> {
   if(base.startsWith('default-')) return {};
-  const n=BASE_SURFACES[base], v:Record<string,string>={};
+  const n={...BASE_SURFACES[base],...(colors?{window:colors.background,panel:colors.background,input:colors.field,row:colors.field,text:colors.text,muted:colors.text,border:colors.border,accent:colors.accent,header:colors.accent,highlight:onColor(colors.accent)}:{})}, v:Record<string,string>={};
   for(const [key,value] of Object.entries(n)) v['--pvt-base-'+key]=value;
   const groups:[string,string[]][]=[
     [n.window,['background-window','background-box','background-chat-card']],
@@ -38,10 +38,11 @@ export function baseVariables(base:BaseSkin):Record<string,string> {
     [n.accent,['background-border','background-tab-active','background-dialog-border','text-header-line','text-header-arrow','background-toggle-checked','text-icon-highlight','text-foundry-hover','background-tab-underlay','background-dialog-hr-gradient-middle']],
   ];
   for(const [value,keys] of groups) for(const key of keys) v['--cpr-'+key]=value;
-  const rows=baseRows(base);
+  const rows=colors?{odd:n.row,even:n.panel}:baseRows(base);
   v['--cpr-background-row-odd']=rows.odd;
   v['--cpr-background-row-even']=rows.even;
-  if(base==='pneuma-dark'){
+  if(colors){v['--pvt-base-button']=colors.field;v['--pvt-base-button-border']=colors.border;}
+  else if(base==='pneuma-dark'){
     v['--pvt-base-button']='#414141';
     v['--pvt-base-button-border']='#999999';
     v['--cpr-background-foundry-button']='#414141';

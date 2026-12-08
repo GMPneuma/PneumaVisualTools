@@ -10,8 +10,11 @@ export async function check(base = root) {
   const pkg = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
   assert.equal(manifest.id, "pneuma-visualtools");
   assert.equal(manifest.version, pkg.version);
-  assert.equal(manifest.compatibility.minimum, "12");
-  assert.equal(manifest.compatibility.maximum, "12");
+  assert.match(manifest.version, /^2\.\d+\.\d+$/, "Foundry v13 builds require a 2.x package version.");
+  assert.deepEqual(manifest.compatibility, { minimum: "13", maximum: "13", verified: "13" });
+  assert.equal(manifest.manifest, "https://raw.githubusercontent.com/GMPneuma/PneumaVisualTools/foundry-v13-feed/module.json");
+  assert.equal(manifest.download, `https://github.com/GMPneuma/PneumaVisualTools/releases/download/v13-${pkg.version}/pneuma-visualtools.zip`);
+  if (base !== root) assert.deepEqual(manifest, JSON.parse(await readFile(resolve(root, "module.json"), "utf8")));
   assert.ok(manifest.relationships.systems.some(system => system.id === "cyberpunk-red-core"));
   for (const asset of [...manifest.esmodules, ...manifest.styles, ...manifest.languages.map(lang => lang.path)]) {
     assert.ok(!/[\\/]/.test(asset) && asset !== "..", "Assets must be directly in dist: " + asset);

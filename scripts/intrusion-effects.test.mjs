@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const hooks = {}, settings = new Map([['screenEffects',{scope:'client',onChange:()=>hooks.pneumaVisualToolsScreenEffectsChanged()}]]);
+const hooks = {}, settings = new Map([['screenEffects',{scope:'user',onChange:()=>hooks.pneumaVisualToolsScreenEffectsChanged()}]]);
 let enabled = true, combat, actor, current, stopped = 0;
 const context = vm.createContext({
  game:{modules:{get:()=>combat},settings:{get:()=>enabled,register:(m,k,v)=>settings.set(k,v)}},
@@ -19,5 +19,5 @@ actor=undefined;hooks.pneumaCombatToolsNeuralIntrusionChanged();assert.equal(cur
 actor='Actor.test';hooks.ready();assert.equal(current,actor,'Reads existing connection on ready');
 combat.active=false;hooks.canvasReady();assert.equal(current,undefined);
 hooks.canvasTearDown();assert.equal(stopped,1);
-assert.equal(settings.get('screenEffects').scope,'client');
+assert.equal(settings.get('screenEffects').scope,'user');
 console.log('Visual Tools optional integration, player setting and lifecycle passed');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 let smashActive=false;
-const hooks={},settings=new Map([['screenEffects',{scope:'client',onChange:()=>hooks.pneumaVisualToolsScreenEffectsChanged()}]]),active={poison:false,blueGlass:false};
+const hooks={},settings=new Map([['screenEffects',{scope:'user',onChange:()=>hooks.pneumaVisualToolsScreenEffectsChanged()}]]),active={poison:false,blueGlass:false};
 const effect={name:'Blue Glass',disabled:false,isSuppressed:false,statuses:new Set(),duration:{seconds:14400,startTime:0}};
 const actor={uuid:'Actor.player',effects:[effect],isOwner:true};
 const other={uuid:'Actor.other'};

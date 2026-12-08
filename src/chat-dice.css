@@ -2,3 +2,32 @@
 .chat-message.pvt-chat-dice img.d6-60 {
   width: 3.75rem; height: 3.75rem; max-width: 3.75rem; max-height: 3.75rem; object-fit: contain;
 }
+
+/* The native roll remains the disclosure target and owns its evaluated total. */
+.pvt-dice-view {
+  display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 2px; max-width: 100%; vertical-align: middle;
+}
+.pvt-dice-view > img {
+  display: block; width: var(--pvt-face-size, 40px); height: var(--pvt-face-size, 40px);
+  object-fit: contain; border: 0; background: transparent;
+}
+.pvt-dice-view .pvt-die-discarded { opacity: .45; }
+.pvt-dice-view .pvt-numeric-die { padding: 2px 6px; border: 1px solid currentColor; border-radius: 4px; }
+.pvt-dice-view .pvt-die-operator { font-weight: bold; }
+.dice-roll:has(> .dice-result > .pvt-dice-view) > .dice-result { text-align: center; }
+/* Only the custom disclosure is shown while the roll has Visual Tools artwork. */
+.dice-roll > .dice-result:has(> .pvt-dice-view) > :is(.dice-formula, .dice-tooltip) { display: none !important; }
+.pvt-dice-view { cursor: default; }
+:is(.d10-rollcard-data:has(> .d10-number-div), .d6-rollcard-data:has(> .d6-number-div), .generic-rollcard-data:has(> .generic-number-div))
+  > :is(.d10-dice-div, .d6-dice-div, .generic-dice-div) > .dice-roll:has(> .dice-result > .pvt-dice-view) > .dice-result > .dice-total { display: none; }
+.chat-message .d6-dice-div:has(> .dice-roll .pvt-dice-view) { display: block; min-width: 0; }
+.chat-message.pneuma-chat-card .d6-dice-div .pvt-dice-view > img { --pvt-die-size: 34px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .d6-dice-div .pvt-dice-view > img { --pvt-die-size: 28px; }
+
+.pvt-dice-view.pvt-critical-pair {
+  display:inline-grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center;
+  gap:2px; width:calc(2 * var(--pvt-face-size,40px) + 2px); max-width:100%;
+}
+.pvt-critical-pair > img { width:100%; height:auto; aspect-ratio:1; margin:0; }
+.pvt-critical-pair > .pvt-die-operator { display:none; }

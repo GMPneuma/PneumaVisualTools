@@ -1,6 +1,6 @@
-<form autocomplete="off">
+<div class="standard-form">
   <div class="form-group"><label>Active dice set (this client)</label><div class="form-fields"><select name="selectedSet">{{#each choices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div></div>
-  <p class="notes">The master switch “Replace chat dice” is in Visual Tools settings. Missing custom images fall back to Pneuma artwork.</p>
+  <p class="notes">Your selected dice appear on skinned chat cards. Missing custom images fall back to Pneuma artwork.</p>
   {{#if legacyActive}}<p class="notes">Disable the separate Pneuma Chat Dice module: Visual Tools now owns this replacement.</p>{{/if}}
   {{#if isGM}}
   <hr><h3>Add a shared set</h3>
@@ -15,4 +15,4 @@
   {{#each sets}}<div class="form-group"><label>{{name}}</label><div class="form-fields"><button type="button" data-remove="{{id}}">Remove set</button></div></div>{{/each}}
   {{/if}}
   <footer class="sheet-footer pvt-save-footer flexrow"><button type="submit"><i class="fas fa-check"></i>Apply selection</button></footer>
-</form>
+</div>

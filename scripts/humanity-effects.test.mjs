@@ -2,7 +2,7 @@ import {installEffectHarness} from './effect-test-harness.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const hooks={},settings=new Map([['screenEffects',{scope:'client',onChange:()=>hooks.pneumaVisualToolsScreenEffectsChanged()}]]);let active;
+const hooks={},settings=new Map([['screenEffects',{scope:'user',onChange:()=>hooks.pneumaVisualToolsScreenEffectsChanged()}]]);let active;
 const actor={system:{derivedStats:{humanity:{value:30}}}};
 const selected={actor:{isOwner:true,system:{derivedStats:{humanity:{value:15}}}},isVisible:true};
 const canvas={tokens:{controlled:[]}};

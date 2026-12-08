@@ -1,3 +1,4 @@
+import type {NativeSettingScope} from "./user-scope.js";
 import {actorEffectSnapshot} from './actor-effect-snapshot.js';
 import {frameRefresh,tokenEffectsChanged,combatVisualsChanged} from './effect-refresh.js';
 import {createConditionToken} from './condition-renderers.js';
@@ -17,7 +18,7 @@ import {createTokenBlueGlassCloud} from './blue-glass-cloud.js';
 const MODULE='pneuma-visualtools';
 /** Use the artwork bounds because effects are masked to that artwork, including texture scaling. */
 export function tokenEffectOnScreen(token:Token):boolean {
- const screen=canvas.app?.renderer?.screen;
+ const screen=canvas?.app?.renderer?.screen;
  const bounds=token.mesh?.getBounds();
  if(!screen||!bounds)return true;
  return bounds.x+bounds.width>=screen.x&&bounds.y+bounds.height>=screen.y
@@ -45,7 +46,7 @@ export function registerTokenEffects():void {
  const layers=new Map<Token,Entry>();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let ready=false,ticking=false,elapsed=0;
  function remove(token:Token) {const entry=layers.get(token);if(entry){entry.emp?.destroy();entry.blueGlass?.destroy();entry.fire?.destroy();entry.fog?.destroy();entry.smash?.destroy();entry.dazzle?.destroy();entry.patterns?.forEach(pattern=>pattern.destroy());entry.mask.destroy();token.removeChild(entry.graphic);entry.graphic.destroy();layers.delete(token);}}
- function stop() {for(const token of layers.keys())remove(token);if(ticking){canvas.app?.ticker.remove(tick);ticking=false;}}
+ function stop() {for(const token of layers.keys())remove(token);if(ticking){canvas?.app?.ticker.remove(tick);ticking=false;}}
  function paint(token:Token,entry:Entry) {
   entry.graphic.visible=token.isVisible&&token.renderable&&tokenEffectOnScreen(token);
   if(!entry.graphic.visible)return;
@@ -124,13 +125,13 @@ export function registerTokenEffects():void {
  }
  function tickerState(){
   const animate=layers.size>0&&!reduced.matches;
-  if(animate&&!ticking){canvas.app?.ticker.add(tick);ticking=true;}
-  if(!animate&&ticking){canvas.app?.ticker.remove(tick);ticking=false;}
+  if(animate&&!ticking){canvas?.app?.ticker.add(tick);ticking=true;}
+  if(!animate&&ticking){canvas?.app?.ticker.remove(tick);ticking=false;}
  }
  function flush(){
   if(!ready)return;
-  if(document.hidden||(!game.settings!.get(MODULE,'tokenEffects')&&!anyTokenPreview())||!canvas.ready){stop();states.clear();pending.clear();all=true;return;}
-  const tokens=all?canvas.tokens?.placeables??[]:[...pending];
+  if(document.hidden||(!game.settings!.get(MODULE,'tokenEffects')&&!anyTokenPreview())||!canvas?.ready){stop();states.clear();pending.clear();all=true;return;}
+  const tokens=all?canvas?.tokens?.placeables??[]:[...pending];
   if(all){const live=new Set(tokens);for(const token of states.keys())if(!live.has(token)){states.delete(token);remove(token);}}
   pending.clear();all=false;
   const actors=new Map<Actor,{key:string;dazzleCreated?:number;timed:boolean}>();
@@ -146,20 +147,20 @@ export function registerTokenEffects():void {
   let parent=doc;
   while(parent&&parent.documentName!=='Actor')parent=parent.parent as typeof parent;
   if(!parent)return;
-  for(const token of canvas.tokens?.placeables??[])if(token.actor?.uuid===parent.uuid)queue(token);
+  for(const token of canvas?.tokens?.placeables??[])if(token.actor?.uuid===parent.uuid)queue(token);
  }
- game.settings!.register(MODULE,'tokenEffects',{name:'Enable Token Effects',hint:'Map token overlays for Poison, Blue Glass, Smash, On Fire and detected Neural Intrusion; EMP follows native EMP statuses or Combat Tools disablements; Electrical Shock awaits gameplay integration. Uses the same triggers and expiry as screen effects. Independent of screen preferences. Visible tokens only; reduced motion uses stationary overlays. Local preference.',scope:'client',config:true,type:Boolean,default:true,onChange:sync});
+ game.settings!.register(MODULE,'tokenEffects',{name:'Enable Token Effects',hint:'Show status effects on affected tokens.',scope:"user" as NativeSettingScope,config:true,type:Boolean,default:true,onChange:sync});
  Hooks.once('ready',()=>{ready=true;sync();});
  Hooks.on('pneumaVisualToolsPreviewChanged',sync);
- for(const hook of ['canvasReady','updateUser','deleteCombat','pneumaCombatToolsFlashbangChanged'])Hooks.on(hook,sync);
+ for(const hook of ['canvasReady','updateUser','deleteCombat','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
  const refreshTimed=()=>{for(const [token,state] of states)if(state.timed||state.key)queue(token);};
  Hooks.on('updateWorldTime',refreshTimed);
  Hooks.on('updateCombat',(_combat:Combat,changes:Record<string,unknown>={})=>{
   if(combatVisualsChanged(changes))sync();
   else if('round' in changes||'turn' in changes)refreshTimed();
  });
- for(const hook of ['pneumaVisualToolsExposureChanged','pneumaVisualToolsElectricalChanged','pneumaCombatToolsNeuralIntrusionChanged','pneumaVisualToolsPatternsChanged'])Hooks.on(hook,(uuid?:string)=>{if(uuid){for(const token of canvas.tokens?.placeables??[])if(token.actor?.uuid===uuid)queue(token);}else sync();});
- for(const hook of ['updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'])Hooks.on(hook,actorChanged);
+ for(const hook of ['pneumaVisualToolsExposureChanged','pneumaVisualToolsElectricalChanged','pneumaCombatToolsNeuralIntrusionChanged','pneumaVisualToolsPatternsChanged'] as const)Hooks.on(hook,(uuid?:string)=>{if(uuid){for(const token of canvas?.tokens?.placeables??[])if(token.actor?.uuid===uuid)queue(token);}else sync();});
+ for(const hook of ['updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'] as const)Hooks.on(hook,actorChanged);
  Hooks.on('drawToken',(token:Token)=>queue(token));
  Hooks.on('updateToken',(doc:TokenDocument,changes:Record<string,unknown>)=>{if(doc.object&&tokenEffectsChanged(changes))queue(doc.object);});
   Hooks.on('canvasPan',()=>{for(const [token,entry] of layers)if(reduced.matches)paint(token,entry);});

@@ -17,9 +17,13 @@ export const COLOR_ROLES = [
 export type ColorRole = typeof COLOR_ROLES[number]['key'];
 export type Palette = Record<ColorRole, string>;
 export type ThemeMode = 'light' | 'dark';
-export type CustomTheme = {base: BaseSkin | null; enabled: boolean; tintRows: boolean; colorizeButtons: boolean; colorizeGlows: boolean; mode: ThemeMode | 'automatic'; method:'simple'|'manual'; seed:string; light: Palette; dark: Palette};
+export type SurfaceMode = ThemeMode | 'native';
+export function surfaceMode(value:unknown):SurfaceMode {
+  return value==='light' || value==='dark' ? value : 'native';
+}
+export type CustomTheme = {canvas:SurfaceMode|'pneuma-classic'; sidebar:SurfaceMode; base: BaseSkin | null; enabled: boolean; tintRows: boolean; colorizeButtons: boolean; colorizeGlows: boolean; mode: ThemeMode | 'automatic'; method:'simple'|'manual'; seed:string; light: Palette; dark: Palette};
 export const DEFAULT_THEME: CustomTheme = {
-  base: null, enabled: false, tintRows: false, colorizeButtons: true, colorizeGlows: true, mode: 'automatic', method:'simple',seed:'#4d771f',
+  canvas:'native', sidebar:'native', base: null, enabled: false, tintRows: false, colorizeButtons: true, colorizeGlows: true, mode: 'automatic', method:'simple',seed:'#4d771f',
   light: {headerText:'#ffffff',headerBackground:'#0d0b0c',badgeBackground:'#202020',badgeText:'#ffffff',inactiveTabText:'#ffffff',deep:'#263f0e',main:'#4d771f',middle:'#5f9028',bright:'#92d050',pale:'#b5ffa1',name:'#365a18',odd:'#d9e7cc',even:'#edf4e7'},
   dark: {headerText:'#e8e8e8',headerBackground:'#181818',badgeBackground:'#181818',badgeText:'#e8e8e8',inactiveTabText:'#e8e8e8',deep:'#a9cf86',main:'#456b2a',middle:'#557c35',bright:'#78a84f',pale:'#9dcc7c',name:'#9dcc7c',odd:'#20271d',even:'#293126'},
 };
@@ -30,6 +34,8 @@ export const NEUTRALS = {
 export function normalizeTheme(value: unknown): CustomTheme {
   const v = (value && typeof value === 'object' ? value : {}) as Partial<CustomTheme>;
   const result: CustomTheme = structuredClone(DEFAULT_THEME);
+  result.canvas=v.canvas==='pneuma-classic'?v.canvas:surfaceMode(v.canvas);
+  result.sidebar=surfaceMode(v.sidebar);
   result.base = normalizeBase(v.base);
   result.enabled = result.base !== 'pneuma-hub' && v.enabled === true;
   result.tintRows = v.tintRows === true;

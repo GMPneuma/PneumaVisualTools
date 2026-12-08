@@ -28,7 +28,11 @@ export function actionEffects(id:string,flags:unknown,content=''):ActionEffect[]
   return [{...(kind==='explosive'?{areaMessage:id,areaAmmo:text(aoe.ammoType)||text(object(ex.areaAmmo).type)}:{}),key:id+':area',source:text(ex.attacker),point:endpoint,scene:text(aoe.scene),weapon:kind==='suppression'?weaponKey(text(ex.weaponType)):kind==='shell'?'shotgun':ex.thrownSource?'grenade':weaponKey(text(ex.weaponType)),mode:kind==='suppression'?'suppression':'single',ammo:ammoKey(text(aoe.ammoType)||text(object(ex.areaAmmo).type)),hit:true,title:text(ex.title),weaponId:text(ex.weaponId)}];
  }
  if(exchange.state==='resolved'&&typeof exchange.hit==='boolean'&&text(exchange.attacker)&&text(exchange.defender)){
-  return [{key:id+':attack',source:text(exchange.attacker),target:text(exchange.defender),scene:text(exchange.sceneId),weapon:weaponKey(text(exchange.weaponType),text(exchange.title)),mode:exchange.attackMode==='autofire'?'auto':exchange.attackMode==='suppressive'?'suppression':'single',ammo:ammoKey(text(object(exchange.areaAmmo).type)||text(object(object(exchange.damage).result).ammoType)),hit:exchange.hit,title:text(exchange.title),weaponId:text(exchange.weaponId)}];
+  const retry=object(exchange.smart).used===true;
+  // Older Combat Tools cards only have the shared reveal flag.
+  if(retry && data.smartRetryRevealed===false)return [];
+  const key=retry?id+':attack:smart':id+':attack';
+  return [{key,source:text(exchange.attacker),target:text(exchange.defender),scene:text(exchange.sceneId),weapon:weaponKey(text(exchange.weaponType),text(exchange.title)),mode:exchange.attackMode==='autofire'?'auto':exchange.attackMode==='suppressive'?'suppression':'single',ammo:ammoKey(text(object(exchange.areaAmmo).type)||text(object(object(exchange.damage).result).ammoType)),hit:exchange.hit,title:text(exchange.title),weaponId:text(exchange.weaponId)}];
  }
  if(['jackIn','quickhack','breach'].includes(text(quick.type))&&typeof quick.success==='boolean'&&text(quick.sourceTokenUuid)&&text(quick.targetTokenUuid)){
   return [{key:id+':quickhack',source:text(quick.sourceTokenUuid),target:text(quick.targetTokenUuid),weapon:'quickhack',mode:'single',ammo:'basic',hit:quick.success,privateSource:quick.revealAttacker===false}];

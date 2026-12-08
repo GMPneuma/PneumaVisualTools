@@ -24,11 +24,11 @@ export function bindChatPortraitControls(element: HTMLElement, reference: Portra
       if (actor.testUserPermission(game.user!, 'OBSERVER')) actor.sheet?.render(true);
       return;
     }
-    if (!canvas.ready) return;
+    if (!canvas?.ready) return;
     const tokenDoc = reference.token ? fromUuidSync(reference.token as Parameters<typeof fromUuidSync>[0]) : undefined;
     const token = reference.token ? (tokenDoc?.documentName === 'Token' ? (tokenDoc as TokenDocument).object : undefined)
       : actor.getActiveTokens().find(token => game.user!.isGM || token.visible);
-    if (!token || token.document.parent?.id !== canvas.scene?.id || (!game.user!.isGM && !token.visible)) return;
+    if (!token || token.document.parent?.id !== canvas?.scene?.id || (!game.user!.isGM && !token.visible)) return;
     if (action === 'pan') await canvas.animatePan(token.center);
     else if (game.user!.isGM || game.user!.hasPermission('PING_CANVAS')) await canvas.ping(token.center);
   };

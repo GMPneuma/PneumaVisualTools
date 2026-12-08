@@ -1,7 +1,8 @@
+import type {NativeSettingScope} from "./user-scope.js";
 declare global {interface SettingConfig {'pneuma-visualtools.fixEscapeKey': boolean}}
 const MODULE = 'pneuma-visualtools';
 type EscapeWindow = {
-  element: HTMLElement | {0?: HTMLElement};
+  element: HTMLElement | {[index: number]: HTMLElement | undefined};
   rendered: boolean;
   hasFrame?: boolean;
   options?: {popOut?: boolean};
@@ -12,7 +13,7 @@ export function registerWindowEscapeProtection(): void {
   game.settings!.register(MODULE, 'fixEscapeKey', {
     name: 'Fix Escape Key',
     hint: "Override Foundry's ESC key to only close the current pop-up.  Also when on canvas with nothing selected, ESC will not present the Logout/Reload menu",
-    scope: 'client', config: true, type: Boolean, default: true,
+    scope: "user" as NativeSettingScope, config: true, type: Boolean, default: true,
   });
   const enabled = (): boolean => game.settings!.get(MODULE, 'fixEscapeKey');
   const protectedApps = new WeakSet<object>();
@@ -43,7 +44,7 @@ export function registerWindowEscapeProtection(): void {
       return app.rendered && app.hasFrame !== false && app.options?.popOut !== false
         && !!root?.isConnected && (app.hasFrame === true || root.matches('.window-app, .application'));
     });
-    if (!apps.length && game.view === 'game') {
+    if (!apps.length && game.view === 'game' && canvas) {
       const controlled = foundry.utils.getProperty(canvas, 'activeLayer.controlled') as unknown[] | undefined;
       const preview = foundry.utils.getProperty(canvas, 'activeLayer.preview.children') as unknown[] | undefined;
       const canRelease = game.user?.isGM && !!controlled?.length && !preview?.length;
@@ -66,5 +67,6 @@ export function registerWindowEscapeProtection(): void {
     escapeRoot = escapeTarget ? element(escapeTarget) ?? null : focused;
   }, true);
   // Also protect explicit closeKey requests routed through native render hooks.
-  for (const hook of ['renderSidebarTab', 'renderCompendium', 'renderApplication', 'renderApplicationV2']) Hooks.on(hook, protect);
+  Hooks.on('renderApplication', protect);
+  Hooks.on('renderApplicationV2', protect);
 }

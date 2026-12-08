@@ -1,9 +1,7 @@
 /* Pair foregrounds only with the active tab fill we own.
    Native surfaces, controls, row text, chat backgrounds and status colors stay native. */
-html.pvt-custom-theme :is(.window-app,.application) .tab-label.active { color:var(--pvt-custom-on-main); }
-html.pvt-custom-theme .pneuma-theme-technical .message-sender { color:var(--pvt-custom-name); }
+html.pvt-custom-theme :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)).cpr .tab-label.active { color:var(--pvt-custom-on-main); }
 
-html.pvt-custom-theme .pneuma-theme-technical { --pvt-accent:var(--pvt-custom-main); }
 
 /* Layout belongs only to the theme editor. */
 #pvt-theme-customizer .window-content { overflow-y:auto; }
@@ -17,7 +15,7 @@ html.pvt-custom-theme .pneuma-theme-technical { --pvt-accent:var(--pvt-custom-ma
 #pvt-theme-customizer .pvt-theme-color input[type="color"] { height:32px; padding:2px; }
 #pvt-theme-customizer .pvt-theme-color input[type="text"] { font-family:monospace; font-size:12px; }
 #pvt-theme-customizer .pvt-theme-status { font-size:11px; }
-#pvt-theme-customizer .pvt-personal-preset { display:grid; grid-template-columns:24px minmax(0,1fr) 56px; gap:6px; margin:8px 0; align-items:center; }
+#pvt-theme-customizer .pvt-personal-preset { display:grid; grid-template-columns:24px minmax(0,1fr) auto auto; gap:6px; margin:8px 0; align-items:center; }
 #pvt-theme-customizer .pvt-personal-preset input { width:100%; min-width:0; }
 
 
@@ -36,39 +34,39 @@ html.pvt-custom-theme .pneuma-theme-technical { --pvt-accent:var(--pvt-custom-ma
 #pvt-theme-customizer .pvt-main-accent { margin:16px 0 10px; }
 
 /* The base layer owns neutral surfaces. Colorization never writes these roles. */
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) {
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) {
   color:var(--pvt-base-text);
   --color-text-dark-primary:var(--pvt-base-text);
 }
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) .window-content {
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) .window-content {
   background:var(--pvt-base-window); color:var(--pvt-base-text);
 }
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
   background:var(--pvt-base-input); color:var(--pvt-base-text); border-color:var(--pvt-base-border);
 }
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) button {
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button {
   background:var(--pvt-base-button,var(--pvt-base-panel)); color:var(--pvt-base-button-ink,var(--pvt-base-text)); border-color:var(--pvt-base-button-border,var(--pvt-base-border));
 }
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) :is(.notes,.hint) {color:var(--pvt-base-muted);}
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) .tab-label.active {color:var(--pvt-base-on-accent);}
-html.pvt-custom-theme :is(.window-app,.application) .tab-label.active {color:var(--pvt-custom-on-main);}
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application) .window-header {
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) :is(.notes,.hint) {color:var(--pvt-base-muted);}
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) .tab-label.active {color:var(--pvt-base-on-accent);}
+html.pvt-custom-theme :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)).cpr .tab-label.active {color:var(--pvt-custom-on-main);}
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) .window-header {
   background:linear-gradient(115deg,#55dce71c,transparent 52%),#101c23;
   border-bottom:1px solid var(--pvt-base-accent); color:#e5eff1;
 }
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) button:hover {border-color:var(--pvt-base-accent,var(--cpr-background-border));}
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:hover {border-color:var(--pvt-base-accent,var(--cpr-background-border));}
 
 /* Colorization sits above the base: accents, not replacement neutral fills. */
-html.pvt-colored-buttons :is(.window-app,.application) button:not(:disabled) {
+html.pvt-colored-buttons :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)).cpr button:not(:disabled) {
   border-color:var(--pvt-custom-main);
 }
-html.pvt-custom-theme :is(.window-app,.application) :is(input,select,textarea):focus-visible {
+html.pvt-custom-theme :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)).cpr :is(input,select,textarea):focus-visible {
   outline:2px solid var(--pvt-custom-main); outline-offset:1px;
 }
-html.pvt-custom-theme :is(.window-app,.application) :is(h2,h3,.items-header) {
+html.pvt-custom-theme :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)).cpr :is(h2,h3,.items-header) {
   border-bottom:1px solid var(--pvt-custom-main);
 }
-html.pvt-custom-theme :is(.window-app,.application) :is(.tab-label.active,nav.sheet-tabs .item.active) {
+html.pvt-custom-theme :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)).cpr :is(.tab-label.active,nav.sheet-tabs .item.active) {
   background-color:var(--pvt-custom-main); color:var(--pvt-custom-on-main);
 }
 
@@ -105,13 +103,13 @@ html[data-pvt-base="pneuma-hub"] .sheet .skills-tab .items-header > .item-detail
 #pvt-theme-customizer .pvt-colorization-controls {border:0;padding:0;margin:0;min-width:0;}
 #pvt-theme-customizer .pvt-colorization-controls:disabled {opacity:.55;}
 
-html[data-pvt-base="pneuma-dark"] :is(.window-app,.application) button:not(:disabled):not(.pvt-preset-swatch):hover {
+html[data-pvt-base="pneuma-dark"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(:disabled):not(.pvt-preset-swatch):hover {
   background-color:#505050;
 }
 
 /* Preserve cyan for fine Hub outlines while broad sheet frames stay muted. */
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application) button:not(.pvt-preset-swatch) {border-radius:3px;}
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application) button:not(:disabled):not(.pvt-preset-swatch):is(:hover,:focus-visible) {
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(.pvt-preset-swatch) {border-radius:3px;}
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(:disabled):not(.pvt-preset-swatch):is(:hover,:focus-visible) {
   background-color:#234653;
   border-color:var(--pvt-base-accent);
 }
@@ -119,13 +117,13 @@ html[data-pvt-base="pneuma-hub"] :is(.window-app,.application) button:not(:disab
 html[data-pvt-base="pneuma-hub"] .tab-label.active .tab-highlight {color:inherit;}
 
 /* Configuration tabs need a persistent selected state, separate from hover. */
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application) a:is(:hover,:focus-visible) {
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) a:is(:hover,:focus-visible) {
   text-shadow:0 0 8px var(--pvt-base-accent);
 }
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application) button:not(:disabled):is(:hover,:focus-visible) {
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(:disabled):is(:hover,:focus-visible) {
   box-shadow:0 0 6px var(--pvt-base-accent);
 }
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application) :is(.tabs .item.active,.tab-label.active) {
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) :is(.tabs .item.active,.tab-label.active) {
   color:var(--pvt-base-highlight);
   text-shadow:0 0 8px color-mix(in srgb,var(--pvt-base-highlight) 65%,transparent);
   box-shadow:inset 0 -2px var(--pvt-base-highlight);
@@ -147,13 +145,13 @@ html[data-pvt-base="pneuma-hub"] .sheet :is(
 ):is(:hover,:focus-visible) {color:var(--pvt-base-text);}
 
 /* Skill stat abbreviations share the selected diagonal tab accent. */
-html.pvt-custom-theme:is([data-pvt-base="pneuma-light"],[data-pvt-base="pneuma-dark"]) .sheet .skills-tab .text-pill {
+html.pvt-custom-theme:is([data-pvt-base="pneuma-light"],[data-pvt-base="pneuma-dark"]) .sheet.cpr .skills-tab .text-pill {
   color:var(--cpr-background-tab-underlay);
 }
 
 
 /* Fine outlines for editable text and numeric fields in Pneuma bases. */
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application) :is(
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) :is(
   input:not([type]), input[type="text"], input[type="number"],
   input[type="search"], input[type="email"], input[type="url"],
   input[type="tel"], input[type="password"], textarea
@@ -162,13 +160,13 @@ html[data-pvt-base^="pneuma-"] :is(.window-app,.application) :is(
 }
 
 /* Pneuma Light retains Foundry's dark window chrome. */
-html[data-pvt-base="pneuma-light"] :is(.window-app,.application) .window-header,
-html[data-pvt-base="pneuma-light"] :is(.window-app,.application) .window-header :is(.window-title,h1,h2,a,button,i) {
+html[data-pvt-base="pneuma-light"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) .window-header,
+html[data-pvt-base="pneuma-light"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) .window-header :is(.window-title,h1,h2,a,button,i) {
   color:#ffffff;
   --color-text-light-highlight:#ffffff;
   --color-text-primary:#ffffff;
 }
-html[data-pvt-base="pneuma-light"] :is(.window-app,.application) .window-header button {
+html[data-pvt-base="pneuma-light"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) .window-header button {
   background:transparent;
 }
 
@@ -178,16 +176,256 @@ html[data-pvt-base="pneuma-light"] :is(.window-app,.application) .window-header 
 #pvt-theme-customizer .pvt-row-tint .form-fields {flex:0 0 auto;}
 
 #pvt-theme-customizer .pvt-skin-controls {
-  display:grid;grid-template-columns:auto minmax(0,45%) auto;justify-content:start;align-items:center;gap:12px;margin:8px 0;
+  display:grid;grid-template-columns:max-content minmax(0,1fr);justify-content:start;align-items:center;gap:12px;margin:8px 0;
 }
 #pvt-theme-customizer .pvt-skin-controls select {width:100%;min-width:0;}
 #pvt-theme-customizer .pvt-colorize-toggle {display:flex;align-items:center;gap:6px;white-space:nowrap;}
 #pvt-theme-customizer .pvt-colorize-toggle input {flex:0 0 auto;width:auto;margin:0;}
 
 /* Full Custom owns badge foregrounds independently from diagonal accents. */
-html.pvt-custom-theme.pvt-full-custom:is([data-pvt-base],:root) .sheet .skills-tab .text-pill {color:var(--pvt-custom-badge-text);}
+html.pvt-custom-theme.pvt-full-custom:is([data-pvt-base],:root) .sheet.cpr .skills-tab .text-pill {color:var(--pvt-custom-badge-text);}
 #pvt-theme-customizer .pvt-advanced summary {cursor:pointer;margin:10px 0;font-weight:600;}
 #pvt-theme-customizer .pvt-advanced .pvt-theme-color {margin:6px 0;}
 #pvt-theme-customizer .pvt-custom-palettes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
 #pvt-theme-customizer .pvt-custom-palettes > fieldset {min-width:0;margin:0;padding:8px;}
 #pvt-theme-customizer .pvt-custom-palettes .pvt-theme-color {grid-template-columns:minmax(0,1fr) 28px 72px;gap:4px;}
+
+html[data-pvt-base^="default-"] .application:where(:not(#pvt-soundboard)) > .window-header ~ .window-content {
+  background:var(--cpr-background-window);
+  color:var(--cpr-text-normal);
+}
+
+#pvt-theme-customizer { max-height:90vh; }
+#pvt-theme-customizer .window-content { display:flex; flex-direction:column; min-height:0; max-height:inherit; overflow:hidden; }
+#pvt-theme-customizer form { flex:1 1 auto; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+#pvt-theme-customizer .pvt-editor-body { overflow:auto; min-height:0; padding:4px; }
+#pvt-theme-customizer .pvt-save-footer { flex:none; display:flex; gap:8px; padding:8px 4px 4px; }
+#pvt-theme-customizer .pvt-save-footer button { flex:1; }
+
+/* Set Foundry's control tokens on their owning widgets. Attribute selectors
+   also cover controls mounted after preview or Apply. */
+@scope (html[data-pvt-canvas="light"] :is(#pvt-bottom-dock,#pneuma-combat-bar,#pvt-soundboard,#scene-controls,#scene-navigation,#hotbar,#players,#hud,#token-hud,.placeable-hud)) {
+  :scope { --pvt-ui-bg:var(--pvt-canvas-bg,#eee); --pvt-ui-field:var(--pvt-canvas-field,#fff); --pvt-ui-ink:var(--pvt-canvas-ink,#201e1d); --pvt-ui-muted:var(--pvt-canvas-muted,#57524e); --pvt-ui-border:var(--pvt-canvas-border,#a69d94); --pvt-ui-hover:var(--pvt-canvas-hover,#dcd5cd); --pvt-ui-active:var(--pvt-canvas-active,#594835); --pvt-ui-active-ink:var(--pvt-canvas-active-ink,white);
+    --pvt-ui-hover-ink:var(--pvt-canvas-hover-ink,var(--pvt-ui-ink)); --pvt-ui-accent-border:var(--pvt-canvas-accent-border,var(--pvt-ui-border)); --pvt-ui-entry-hover:var(--pvt-canvas-entry-hover,var(--pvt-ui-hover)); --pvt-ui-key-empty:var(--pvt-canvas-key-empty,var(--pvt-ui-field)); --pvt-ui-key-full:var(--pvt-canvas-key-full,var(--pvt-ui-bg)); --pvt-ui-toggle:var(--pvt-canvas-toggle,var(--pvt-ui-bg)); --pvt-ui-toggle-active:var(--pvt-canvas-toggle-active,var(--pvt-ui-active)); color-scheme:light; }
+}
+@scope (html[data-pvt-sidebar="light"] :is(#sidebar,#sidebar-tabs,#sidebar-content,#chat-controls,#chat-message)) {
+  :scope { --pvt-ui-bg:var(--pvt-sidebar-bg,#eee); --pvt-ui-field:var(--pvt-sidebar-field,#fff); --pvt-ui-ink:var(--pvt-sidebar-ink,#201e1d); --pvt-ui-muted:var(--pvt-sidebar-muted,#57524e); --pvt-ui-border:var(--pvt-sidebar-border,#a69d94); --pvt-ui-hover:var(--pvt-sidebar-hover,#dcd5cd); --pvt-ui-active:var(--pvt-sidebar-active,#594835); --pvt-ui-active-ink:var(--pvt-sidebar-active-ink,white);
+    --pvt-ui-hover-ink:var(--pvt-sidebar-hover-ink,var(--pvt-ui-ink)); --pvt-ui-accent-border:var(--pvt-sidebar-accent-border,var(--pvt-ui-border)); --pvt-ui-entry-hover:var(--pvt-sidebar-entry-hover,var(--pvt-ui-hover)); --pvt-ui-key-empty:var(--pvt-sidebar-key-empty,var(--pvt-ui-field)); --pvt-ui-key-full:var(--pvt-sidebar-key-full,var(--pvt-ui-bg)); --pvt-ui-toggle:var(--pvt-sidebar-toggle,var(--pvt-ui-bg)); --pvt-ui-toggle-active:var(--pvt-sidebar-toggle-active,var(--pvt-ui-active)); --pvt-sidebar-scheme:light; }
+}
+@scope (html[data-pvt-canvas="dark"] :is(#pvt-bottom-dock,#pneuma-combat-bar,#pvt-soundboard,#scene-controls,#scene-navigation,#hotbar,#players,#hud,#token-hud,.placeable-hud)) {
+  :scope { --pvt-ui-bg:var(--pvt-canvas-bg,#232528); --pvt-ui-field:var(--pvt-canvas-field,#181a1d); --pvt-ui-ink:var(--pvt-canvas-ink,#efece8); --pvt-ui-muted:var(--pvt-canvas-muted,#bbb6b0); --pvt-ui-border:var(--pvt-canvas-border,#64615d); --pvt-ui-hover:var(--pvt-canvas-hover,#393c40); --pvt-ui-active:var(--pvt-canvas-active,#6c5337); --pvt-ui-active-ink:var(--pvt-canvas-active-ink,white);
+    --pvt-ui-hover-ink:var(--pvt-canvas-hover-ink,var(--pvt-ui-ink)); --pvt-ui-accent-border:var(--pvt-canvas-accent-border,var(--pvt-ui-border)); --pvt-ui-entry-hover:var(--pvt-canvas-entry-hover,var(--pvt-ui-hover)); --pvt-ui-key-empty:var(--pvt-canvas-key-empty,var(--pvt-ui-field)); --pvt-ui-key-full:var(--pvt-canvas-key-full,var(--pvt-ui-bg)); --pvt-ui-toggle:var(--pvt-canvas-toggle,var(--pvt-ui-bg)); --pvt-ui-toggle-active:var(--pvt-canvas-toggle-active,var(--pvt-ui-active)); color-scheme:dark; }
+}
+@scope (html[data-pvt-sidebar="dark"] :is(#sidebar,#sidebar-tabs,#sidebar-content,#chat-controls,#chat-message)) {
+  :scope { --pvt-ui-bg:var(--pvt-sidebar-bg,#232528); --pvt-ui-field:var(--pvt-sidebar-field,#181a1d); --pvt-ui-ink:var(--pvt-sidebar-ink,#efece8); --pvt-ui-muted:var(--pvt-sidebar-muted,#bbb6b0); --pvt-ui-border:var(--pvt-sidebar-border,#64615d); --pvt-ui-hover:var(--pvt-sidebar-hover,#393c40); --pvt-ui-active:var(--pvt-sidebar-active,#6c5337); --pvt-ui-active-ink:var(--pvt-sidebar-active-ink,white);
+    --pvt-ui-hover-ink:var(--pvt-sidebar-hover-ink,var(--pvt-ui-ink)); --pvt-ui-accent-border:var(--pvt-sidebar-accent-border,var(--pvt-ui-border)); --pvt-ui-entry-hover:var(--pvt-sidebar-entry-hover,var(--pvt-ui-hover)); --pvt-ui-key-empty:var(--pvt-sidebar-key-empty,var(--pvt-ui-field)); --pvt-ui-key-full:var(--pvt-sidebar-key-full,var(--pvt-ui-bg)); --pvt-ui-toggle:var(--pvt-sidebar-toggle,var(--pvt-ui-bg)); --pvt-ui-toggle-active:var(--pvt-sidebar-toggle-active,var(--pvt-ui-active)); --pvt-sidebar-scheme:dark; }
+}
+@scope (html[data-pvt-canvas] :is(#pvt-bottom-dock,#pneuma-combat-bar,#pvt-soundboard,#scene-controls,#scene-navigation,#hotbar,#players,#hud,#token-hud,.placeable-hud),
+        html[data-pvt-sidebar] :is(#sidebar,#sidebar-tabs,#sidebar-content,#chat-controls,#chat-message)) to (.chat-message) {
+  /* Foundry uses separate text, button and HUD tokens for the same widget. */
+  :scope, :scope :is(button, a.button, .ui-control, .control-icon, .inline-control, input, select, textarea) {
+    --color-text-primary:var(--pvt-ui-ink);
+    --color-text-emphatic:var(--pvt-ui-ink);
+    --color-text-secondary:var(--pvt-ui-muted);
+    --color-text-subtle:var(--pvt-ui-muted);
+    --text-color:var(--pvt-ui-ink);
+    --button-text-color:var(--pvt-ui-ink);
+    --button-hover-text-color:var(--pvt-ui-hover-ink,var(--pvt-ui-ink));
+    --button-background-color:var(--pvt-ui-field);
+    --button-border-color:var(--pvt-ui-border);
+    --button-hover-background-color:var(--pvt-ui-hover);
+    --button-hover-border-color:var(--pvt-ui-accent-border,var(--pvt-ui-border));
+    --input-text-color:var(--pvt-ui-ink);
+    --input-placeholder-color:var(--pvt-ui-muted);
+    --input-background-color:var(--pvt-ui-field);
+    --input-border-color:var(--pvt-ui-border);
+  }
+  :scope, .ui-control, .control-icon {
+    --control-bg-color:var(--pvt-ui-bg); --control-icon-color:var(--pvt-ui-ink); --control-border-color:var(--pvt-ui-border);
+    --control-hover-bg-color:var(--pvt-ui-hover); --control-hover-icon-color:var(--pvt-ui-hover-ink,var(--pvt-ui-ink)); --control-hover-border-color:var(--pvt-ui-accent-border,var(--pvt-ui-border));
+    --control-active-bg-color:var(--pvt-ui-active); --control-active-icon-color:var(--pvt-ui-active-ink); --control-active-border-color:var(--pvt-ui-accent-border,var(--pvt-ui-active));
+    --toggle-bg-color:var(--pvt-ui-toggle,var(--pvt-ui-bg)); --toggle-border-color:var(--pvt-ui-border); --toggle-active-bg-color:var(--pvt-ui-toggle-active,var(--pvt-ui-active)); --toggle-active-border-color:var(--pvt-ui-active);
+  }
+  #hotbar:scope { --slot-color:var(--pvt-ui-bg); --key-bg-color-empty:var(--pvt-ui-key-empty,var(--pvt-ui-field)); --key-bg-color-full:var(--pvt-ui-key-full,var(--pvt-ui-bg)); --key-text-color:var(--pvt-ui-ink); --page-control-color:var(--pvt-ui-ink); }
+}
+html[data-pvt-canvas] :is(#pvt-bottom-dock,#pneuma-combat-bar,#pvt-soundboard,#scene-controls,#scene-navigation,#hotbar,#players,#hud,#token-hud,.placeable-hud) {
+  color:var(--pvt-ui-ink);
+}
+html[data-pvt-canvas] .placeable-hud { --control-icon-filter:none; }
+html[data-pvt-canvas="light"] .placeable-hud { --control-icon-filter:invert(1); }
+html[data-pvt-canvas] #players {
+  --background-color:var(--pvt-ui-bg);
+  --border-color:var(--pvt-ui-border);
+  --text-color:var(--pvt-ui-ink);
+  --player-name-color:var(--pvt-ui-ink);
+  --player-name-idle-color:var(--pvt-ui-muted);
+  --player-name-self-color:var(--pvt-ui-ink);
+}
+html[data-pvt-canvas] #players #performance-stats label,
+html[data-pvt-canvas] #players #players-expand {
+  color:var(--pvt-ui-ink);
+}
+@scope (html[data-pvt-sidebar] :is(#sidebar,#sidebar-tabs,#sidebar-content,#chat-controls,#chat-message)) to (.chat-message) {
+  :scope, .sidebar-tab {
+    --sidebar-background:var(--pvt-ui-bg); --sidebar-separator:1px solid var(--pvt-ui-border);
+    --sidebar-entry-hover-bg:var(--pvt-ui-entry-hover,var(--pvt-ui-hover));
+    --color-text-primary:var(--pvt-ui-ink); --color-text-secondary:var(--pvt-ui-muted);
+    --color-text-emphatic:var(--pvt-ui-ink);
+  }
+  :scope:is(#sidebar,#sidebar-tabs,#sidebar-content,#chat-controls) :is(button,a.button,.ui-control,.inline-control,[role="button"]):not(.folder-header) {
+    --button-background-color:var(--pvt-ui-field);
+    --button-text-color:var(--pvt-ui-ink);
+    --button-border-color:var(--pvt-ui-border);
+    --button-hover-background-color:var(--pvt-ui-hover);
+    --button-hover-text-color:var(--pvt-ui-hover-ink,var(--pvt-ui-ink));
+    --button-hover-border-color:var(--pvt-ui-accent-border,var(--pvt-ui-active));
+    --button-focus-outline-color:var(--pvt-ui-accent-border,var(--pvt-ui-active));
+    background-color:var(--button-background-color);
+    color:var(--button-text-color);
+    border-color:var(--button-border-color);
+    &:is(.active,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"]) {
+      background-color:var(--pvt-ui-active);
+      border-color:var(--pvt-ui-accent-border,var(--pvt-ui-active));
+      color:var(--pvt-ui-active-ink);
+    }
+    &:is(:hover,:focus-visible):not(:disabled,[aria-disabled="true"]) {
+      border-color:var(--button-hover-border-color);
+      outline:1px solid var(--button-focus-outline-color);
+      outline-offset:-1px;
+      box-shadow:0 0 4px var(--button-hover-border-color);
+    }
+    &:is(:hover,:focus-visible):not(:disabled,[aria-disabled="true"],.active,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"]) {
+      background-color:var(--button-hover-background-color);
+      color:var(--button-hover-text-color);
+    }
+  }
+  :is(button,input,select,textarea,a.button,.ui-control) { color-scheme:var(--pvt-sidebar-scheme); }
+  #sidebar-content, .sidebar-tab { color:var(--pvt-ui-ink); }
+  :is(.sidebar-tab, #sidebar-content > .tab):not(#chat,[data-tab="chat"]) { background:var(--pvt-ui-bg); color:var(--pvt-ui-ink); }
+  #chat-message, input, select {
+    --background-color:var(--pvt-ui-field); --input-background-color:var(--pvt-ui-field); --input-text-color:var(--pvt-ui-ink);
+    --text-color:var(--pvt-ui-ink); --placeholder-color:var(--pvt-ui-muted); --border-color:var(--pvt-ui-border);
+    background-color:var(--pvt-ui-field); color:var(--pvt-ui-ink); border-color:var(--pvt-ui-border);
+  }
+}
+
+/* Keep the canvas visible behind the docked chat log. */
+#sidebar:has(:is(#chat.active, [data-tab="chat"].active, [data-tab="chat"][aria-selected="true"])),
+#sidebar:has(:is(#chat.active, [data-tab="chat"].active, [data-tab="chat"][aria-selected="true"])) #sidebar-content,
+#sidebar :is(#chat, .sidebar-tab[data-tab="chat"]),
+#sidebar .chat-scroll,
+#sidebar .chat-log { background:transparent; }
+
+#pvt-theme-customizer [hidden] { display:none; }
+.form-fields > [data-pvt-manage] { flex:0 0 auto; }
+
+@scope (html[data-pvt-canvas="pneuma-classic"] :is(#pvt-bottom-dock,#pneuma-combat-bar,#pvt-soundboard,#scene-controls,#scene-navigation,#hotbar,#players,#hud,#token-hud,.placeable-hud)) {
+  :scope {
+    color-scheme:dark;
+    --pvt-ui-bg:rgb(0 0 0 / 70%);
+    --pvt-ui-field:rgb(0 0 0 / 65%);
+    --pvt-ui-border:black;
+    --pvt-ui-ink:white;
+    --pvt-ui-muted:#ddd;
+    --pvt-ui-hover:color-mix(in srgb,color-mix(in srgb,var(--pvt-classic-accent) 24%,black) 40%,transparent);
+    --pvt-ui-active:color-mix(in srgb,var(--pvt-classic-accent) 40%,var(--pvt-ui-bg));
+    --pvt-ui-active-ink:white;
+  }
+  :scope :is(.ui-control,.control-icon,.slot) {
+    background-color:var(--pvt-ui-bg);
+    border:1px solid black;
+    color:white;
+  }
+  :scope :is(.ui-control,.control-icon,.slot):is(.active,[aria-pressed="true"],[aria-checked="true"]) {
+    background-color:var(--pvt-ui-active);
+    box-shadow:inset 0 0 0 1px var(--pvt-classic-accent);
+  }
+  :scope :is(.ui-control,.control-icon,.slot):is(:hover,:focus-visible):not(:disabled,[aria-disabled="true"]) {
+    background-color:var(--pvt-ui-hover);
+    box-shadow:0 0 6px 1px var(--pvt-classic-accent),inset 0 0 0 1px var(--pvt-classic-accent);
+  }
+}
+
+.pvt-theme-dialog .pvt-color-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 14px; padding-block:8px;
+}
+.pvt-theme-dialog .pvt-color-grid label,.pvt-theme-dialog .pvt-glow {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; margin:0;
+}
+.pvt-theme-dialog input[type=color] { width:38px; height:28px; flex:none; }
+.pvt-theme-dialog .pvt-opacity { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px; }
+.pvt-theme-dialog .pvt-opacity input { grid-column:1/-1; width:100%; }
+.pvt-theme-dialog output { font-variant-numeric:tabular-nums; }
+.pvt-theme-dialog .pvt-glow { padding-block:6px; }
+.pvt-theme-dialog .pvt-canvas-preview {
+  display:grid; place-items:center; padding:16px; border-radius:4px;
+  background:repeating-conic-gradient(#73777c 0 25%,#969aa0 0 50%) 0 0 / 18px 18px;
+}
+.pvt-canvas-preview .ui-control { width:auto; padding-inline:12px; gap:6px; }
+@scope (html[data-pvt-canvas-effects] :is(#pvt-bottom-dock,#pneuma-combat-bar,#pvt-soundboard,#scene-controls,#scene-navigation,#hotbar,#players,#hud,#token-hud,.placeable-hud),.pvt-canvas-preview) {
+  :scope :is(.ui-control,.control-icon,.slot) {
+    background-color:var(--pvt-ui-bg); border:1px solid var(--pvt-ui-border); color:var(--pvt-ui-ink);
+  }
+  :scope :is(.ui-control,.control-icon,.slot):is(.active,[aria-pressed="true"],[aria-checked="true"]) {
+    background-color:var(--pvt-ui-active); color:var(--pvt-ui-active-ink);
+  }
+  :scope :is(.ui-control,.control-icon,.slot):is(:hover,:focus-visible):not(:disabled,[aria-disabled="true"]) {
+    background-color:var(--pvt-ui-hover); color:var(--pvt-ui-ink); box-shadow:var(--pvt-canvas-glow,none);
+  }
+  :scope.pvt-canvas-preview .ui-control:is(:hover,:focus-visible) { box-shadow:var(--pvt-ui-glow); }
+}
+
+.pvt-theme-manager { max-height:85vh; }
+.pvt-theme-manager .window-content,.pvt-theme-manager form { min-height:0; overflow:hidden; }
+.pvt-theme-manager .dialog-content { min-height:0; overflow-y:auto; }
+.pvt-theme-manager .form-footer { flex:none; padding:6px 4px; }
+
+.pvt-theme-manager { width:min(760px,96vw); }
+.pvt-theme-manager .dialog-content { overflow:hidden; }
+.pvt-workbench { display:grid;grid-template-columns:minmax(145px,30%) minmax(0,1fr);gap:16px;height:min(520px,62vh);min-height:0; }
+.pvt-library { border-inline-end:1px solid var(--color-border-light-primary,#7776);padding:4px 12px 6px 4px;overflow:auto; }
+.pvt-library select { width:100%;margin:4px 0 10px; }
+.pvt-library nav { display:grid;gap:3px; }
+.pvt-library h4 { margin:12px 0 3px; }
+.pvt-library nav button { text-align:start;white-space:normal;height:auto;min-height:28px;overflow-wrap:anywhere; }
+.pvt-library [aria-pressed=true],.pvt-library .pvt-draft-row { font-weight:bold;border-inline-start:3px solid currentColor;padding-inline-start:6px; }
+.pvt-inspector { display:flex;flex-direction:column;min-height:0;min-width:0; }
+.pvt-inspector-body { overflow:auto;flex:1;min-height:0;padding:4px; }
+.pvt-properties { min-width:0;border:0;padding:0;margin:0; }
+.pvt-actions { display:flex;flex-wrap:wrap;justify-content:end;gap:6px;padding:10px 4px 4px; }
+.pvt-actions button { width:auto; }
+.pvt-inspector .pvt-theme-color { display:grid;grid-template-columns:minmax(0,1fr) 32px 84px;gap:5px;align-items:center;margin:5px 0; }
+.pvt-inspector .pvt-theme-color small { display:block;font-size:.85em; }
+.pvt-inspector .pvt-theme-color input { width:100%;min-width:0; }
+
+.pvt-library .pvt-swatch { display:inline-block; width:.75em; height:.75em; margin-inline-end:.5em; border:1px solid currentColor; border-radius:2px; vertical-align:baseline; }
+.pvt-actions button:last-child { font-weight:600; }
+
+/* Token HUD menus share one canvas surface. Only the pointed-at action lights up. */
+html[data-pvt-canvas] #token-hud .pneuma-combat-menu {
+  --pneuma-hud-menu-background:var(--pvt-ui-bg);
+  --pneuma-hud-menu-color:var(--pvt-ui-ink);
+  --pneuma-hud-menu-border-color:var(--pvt-ui-border);
+  --pneuma-menu-hover-background:var(--pvt-ui-hover);
+  --pneuma-menu-hover-outline:var(--pvt-classic-accent,var(--pvt-ui-accent-border,var(--pvt-ui-active)));
+}
+html[data-pvt-canvas] #token-hud .pneuma-combat-menu .combat-heading {
+  background:var(--pvt-ui-field);
+  color:var(--pvt-ui-ink);
+  border:1px solid var(--pneuma-menu-hover-outline);
+  border-radius:3px;
+}
+html[data-pvt-canvas] #token-hud .pneuma-combat-menu button {
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  color:inherit;
+}
+html[data-pvt-canvas] #token-hud .pneuma-combat-menu button:enabled:is(:hover,:focus-visible):not([aria-disabled="true"]) {
+  background:var(--pneuma-menu-hover-background);
+  color:var(--pvt-ui-hover-ink,var(--pvt-ui-ink));
+  box-shadow:var(--pvt-canvas-glow,none);
+}
+html[data-pvt-canvas="pneuma-classic"] #token-hud .pneuma-combat-menu {
+  --pvt-canvas-glow:0 0 6px 1px var(--pvt-classic-accent),inset 0 0 0 1px var(--pvt-classic-accent);
+}

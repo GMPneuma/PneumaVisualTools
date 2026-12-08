@@ -1,23 +1,23 @@
 import {customDicePath, diceFiles, diceSets, refreshChatDice, type DiceSet} from './chat-dice.js';
 const MODULE = 'pneuma-visualtools';
 
-export class ChatDiceSettings extends FormApplication {
-  constructor() { super({}); }
-  static override get defaultOptions() {
-    return foundry.utils.mergeObject(super.defaultOptions, {
-      id: 'pneuma-chat-dice-settings', title: 'Chat dice sets', width: 460,
-      template: `modules/${MODULE}/chat-dice-settings.hbs`, closeOnSubmit: true,
-    });
-  }
-  override getData() {
+export class ChatDiceSettings extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2)<Record<string, unknown>> {
+  static override DEFAULT_OPTIONS = {
+    id: 'pneuma-chat-dice-settings',
+    tag: 'form',
+    window: {title: 'Chat dice sets', contentClasses: ['standard-form']},
+    position: {width: 460},
+    form: {closeOnSubmit: true, handler: ChatDiceSettings.applySelection},
+  };
+  static override PARTS = {content: {template: `modules/${MODULE}/chat-dice-settings.hbs`}};
+  protected override async _prepareContext() {
     const selected = game.settings!.get(MODULE, 'chatDiceSet');
     return {isGM: game.user!.isGM, sets: diceSets(),
       choices: [{id: 'pneuma', name: 'Pneuma (default)'}, ...diceSets()].map(set => ({...set, selected: set.id === selected})),
       files: diceFiles.join(', '), legacyActive: game.modules?.get('pneuma-chat-dice')?.active};
   }
-  override activateListeners(html: JQuery) {
-    super.activateListeners(html);
-    const root = html[0]; if (!root) return;
+  protected override _attachPartListeners(partId: string, root: HTMLElement, options: object) {
+    super._attachPartListeners(partId, root, options);
     const status = root.querySelector<HTMLElement>('[data-status]')!;
     const readSet = (): DiceSet => {
       const name = root.querySelector<HTMLInputElement>('[name="setName"]')!.value.trim();
@@ -29,7 +29,7 @@ export class ChatDiceSettings extends FormApplication {
     };
     root.querySelector('[data-browse]')?.addEventListener('click', () => {
       const input = root.querySelector<HTMLInputElement>('[name="folder"]')!;
-      new FilePicker({type: 'folder', current: input.value, callback: path => {input.value = path;}}).render(true);
+      new foundry.applications.apps.FilePicker({type: 'folder', current: input.value, callback: path => {input.value = path;}}).render(true);
     });
     root.querySelector('[data-validate]')?.addEventListener('click', async event => {
       const button = event.currentTarget as HTMLButtonElement;
@@ -50,18 +50,18 @@ export class ChatDiceSettings extends FormApplication {
         const set = readSet();
         if (diceSets().some(existing => existing.name.toLowerCase() === set.name.toLowerCase())) throw Error('A set with that name already exists.');
         await game.settings!.set(MODULE, 'chatDiceSets', [...diceSets(), set]);
-        await game.settings!.set(MODULE, 'chatDiceSet', set.id); this.render(false);
+        await game.settings!.set(MODULE, 'chatDiceSet', set.id); await this.render();
       } catch (error) {status.textContent = String(error);}
     });
     root.querySelectorAll<HTMLElement>('[data-remove]').forEach(button => button.addEventListener('click', async () => {
       if (!game.user!.isGM) return;
       await game.settings!.set(MODULE, 'chatDiceSets', diceSets().filter(set => set.id !== button.dataset.remove));
       // Other clients automatically fall back when a selected set is removed.
-      refreshChatDice(); this.render(false);
+      refreshChatDice(); await this.render();
     }));
   }
-  protected override async _updateObject(_event: Event, data: Record<string, unknown>) {
-    const id = String(data.selectedSet);
+  private static async applySelection(_event: Event, _form: HTMLFormElement, data: {object: Record<string, unknown>}) {
+    const id = String(data.object.selectedSet);
     if (id !== 'pneuma' && !diceSets().some(set => set.id === id)) throw Error('That dice set is unavailable.');
     await game.settings!.set(MODULE, 'chatDiceSet', id);
   }

@@ -24,7 +24,7 @@ export function combatVisualsChanged(changes:Record<string,unknown>):boolean {
 }
 
 /** Publish only actors whose held condition state actually changed. */
-export function conditionPublisher(hook:string){
+export function conditionPublisher(hook:'pneumaVisualToolsExposureChanged'|'pneumaVisualToolsElectricalChanged'|'pneumaVisualToolsPatternsChanged'){
  let previous=new Map<string,string>();
  return (entries:Iterable<readonly [string,unknown]>)=>{
   const next=new Map(Array.from(entries,([uuid,state])=>[uuid,JSON.stringify(state)]));
@@ -99,7 +99,7 @@ export function actorRefreshCandidates() {
   },
   take:(selected:Actor|null|undefined)=>{
    const actors=new Map(full?[]:dirty);dirty.clear();
-   if(full){watched.clear();live.clear();for(const token of canvas.tokens?.placeables??[])if(token.actor){actors.set(token.actor.uuid,token.actor);live.add(token.actor.uuid);}full=false;}
+   if(full){watched.clear();live.clear();for(const token of canvas?.tokens?.placeables??[])if(token.actor){actors.set(token.actor.uuid,token.actor);live.add(token.actor.uuid);}full=false;}
    if(selected)actors.set(selected.uuid,selected);
    for(const id of watched.keys())if(!live.has(id)&&id!==selected?.uuid)watched.delete(id);
    for(const [id,actor] of actors){

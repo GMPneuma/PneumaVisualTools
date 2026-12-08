@@ -12,7 +12,7 @@ export function registerFlashbangEffects():void {
  const stop=()=>{flash?.getAnimations().forEach(animation=>animation.cancel());flash?.remove();flash=undefined;layer?.getAnimations({subtree:true}).forEach(animation=>animation.cancel());removeScreenEffect(layer);layer=undefined;key=undefined;};
  const update=()=>{
   if(!ready)return;
-  const selected=canvas.tokens?.controlled?.filter(token=>token.actor?.isOwner&&token.isVisible);
+  const selected=canvas?.tokens?.controlled?.filter(token=>token.actor?.isOwner&&token.isVisible);
   const actor=selected?.length===1?selected[0]!.actor:game.user?.character;
   const state=flashbangState(actor??undefined);
   const fresh=state&&!seen.has(state.id)&&Date.now()-state.created<1800;
@@ -32,7 +32,7 @@ export function registerFlashbangEffects():void {
  window.addEventListener('pagehide',refresh.cancel);
  watchScreenTokenVisibility(sync);
  Hooks.once('ready',()=>{ready=true;sync();});
- for(const hook of ['canvasReady','controlToken','deleteToken','updateActor','updateCombat','deleteCombat','updateWorldTime','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'])Hooks.on(hook,sync);
+ for(const hook of ['canvasReady','controlToken','deleteToken','updateActor','updateCombat','deleteCombat','updateWorldTime','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
  Hooks.on('updateToken',(_doc:TokenDocument,changes:Record<string,unknown>)=>{if(tokenEffectsChanged(changes))sync();});
  Hooks.on('canvasTearDown',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden){refresh.cancel();update();}else sync();});window.addEventListener('pagehide',stop);reduced.addEventListener('change',()=>{stop();sync();});
 }

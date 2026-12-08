@@ -12,9 +12,11 @@
   "PNEUMA_VISUALTOOLS.ChatFallbackImageHint": "GM setting for everyone. Image path or URL for messages without token or actor artwork. Leave empty for a blank portrait. Reload to apply.",
   "PNEUMA_VISUALTOOLS.ChatRecipients": "Show or hide recipients",
   "PNEUMA_VISUALTOOLS.ChatSkinName": "Chat card skin",
-  "PNEUMA_VISUALTOOLS.ChatSkinHint": "Pneuma Hub matches the color scheme of other modules like Combat Tools. Minimal and Ultra Compact use the native (or recolored) Cyberpunk theme colors.",
+  "PNEUMA_VISUALTOOLS.ChatSkinHint": "Choose a chat card style. Cyberpunk Minimal follows RED; its Light and Dark variants use a fixed palette.",
   "PNEUMA_VISUALTOOLS.ChatSkinCyberpunk": "Pneuma Hub",
   "PNEUMA_VISUALTOOLS.ChatSkinTechnical": "Cyberpunk Minimal",
+  "PNEUMA_VISUALTOOLS.ChatSkinMinimalLight": "Cyberpunk Light / Minimal",
+  "PNEUMA_VISUALTOOLS.ChatSkinMinimalDark": "Cyberpunk Dark / Minimal",
   "PNEUMA_VISUALTOOLS.ChatSkinCompact": "Cyberpunk Minimal - Compact",
   "PNEUMA_VISUALTOOLS.ChatSkinCompactHub": "Pneuma Hub - Compact"
 }

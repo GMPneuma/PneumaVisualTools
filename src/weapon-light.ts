@@ -6,6 +6,17 @@ export const weaponLightAuthority=()=>!!game.user?.isGM&&!!game.users?.activeGM&
 const marker=(light:AmbientLightDocument)=>foundry.utils.getProperty(light.flags,'pneuma-visualtools.'+flashFlag) as {pool?:boolean;key?:string;expires?:number}|undefined;
 const preparingLights=new Map<string,Promise<AmbientLightDocument|undefined>>();
 const activeLights=new Set<()=>void>();
+const waitingLights=new Map<string,Set<(doc:AmbientLightDocument)=>void>>();
+function notifyLightAvailable(doc:AmbientLightDocument):void {
+ if(!waitingLights.size||!doc.object?.field)return;
+ const key=marker(doc)?.key;
+ if(key)for(const attach of waitingLights.get(key)??[])attach(doc);
+}
+function gmOnScene(scene:Scene):boolean {
+ const gm=game.users?.activeGM;
+ return !!gm && !!canvas?.ready && canvas.scene===scene && (weaponLightAuthority()||gm.viewedScene===scene.id);
+}
+const skippedLight={ready:undefined,pulse(){},move(){},stop(){}};
 let preparationQueue:Promise<unknown>=Promise.resolve();
 function queueLightWork<T>(work:()=>Promise<T>):Promise<T>{
  const result=preparationQueue.then(work);preparationQueue=result.catch(()=>{});return result;
@@ -19,26 +30,63 @@ function releaseWeaponLight(scene:Scene,doc:AmbientLightDocument,key:string):Pro
 
 /** GM prepares a real OFF light; each client renders its pulses without server updates. */
 export function createWeaponLight(weapon:string,origin?:Point,enabled=true,attackKey?:string,ammoColor?:string,areaRadius?:number){
- const profile=weaponLightProfile(weapon),config=weaponLightConfig(weapon,ammoColor,areaRadius),scene=canvas.scene,key=attackKey??foundry.utils.randomID();
- const eligible=enabled&&game.settings!.get('pneuma-visualtools','weaponLighting')!==false&&!!profile&&!!scene&&!!game.users?.activeGM;
- const fullConfig={bright:config.bright,dim:config.dim,luminosity:profile?.luminosity??1};
+ const scene=canvas?.scene,profile=weaponLightProfile(weapon);
+ if(!enabled||!scene||!profile||!gmOnScene(scene)||game.settings!.get('pneuma-visualtools','weaponLighting')===false)return skippedLight;
+ const config=weaponLightConfig(weapon,ammoColor,areaRadius),key=attackKey??foundry.utils.randomID();
+ const fullConfig={bright:config.bright,dim:config.dim,luminosity:profile.luminosity};
  let light:AmbientLightDocument|undefined,preparedDocument:AmbientLightDocument|undefined,snapshot:{x:number;y:number;hidden:boolean}|undefined;
  let timer:ReturnType<typeof setTimeout>|undefined,waitTimer:ReturnType<typeof setTimeout>|undefined;
  let closed=false,finishWait:(()=>void)|undefined;
+ let pendingPulse:{point:Point;until:number}|undefined;
  const release=(doc:AmbientLightDocument)=>releaseWeaponLight(scene!,doc,key);
  const refresh=(data:{x?:number;y?:number;hidden:boolean;config?:typeof fullConfig})=>{
   if(!light||!scene!.lights.has(light.id!)||marker(light)?.key!==key)return;
   light.updateSource(data);
-  if(canvas.scene!==scene||!canvas.ready)return;
+  if(canvas?.scene!==scene||!canvas?.ready)return;
   const object=light.object;if(!object)return;
   object.initializeLightSource();object.renderFlags.set({refreshPosition:true,refreshState:true});
   canvas.perception.update({refreshLighting:true,...(light.vision?{refreshVision:true}:{})});
  };
- if(eligible&&weaponLightAuthority()){
+ const canRender=()=>{
+  if(closed||!gmOnScene(scene)||document.hidden)return false;
+  if(game.settings!.get('pneuma-visualtools','weaponLighting')===false){stop();return false;}
+  return !!game.settings!.get('pneuma-visualtools','weaponAnimations')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ };
+ const showPulse=(point:Point,duration:number)=>{
+  try{
+   refresh({x:point.x,y:point.y,hidden:false,config:fullConfig});
+   if(timer!==undefined)clearTimeout(timer);
+   timer=setTimeout(()=>{timer=undefined;refresh({hidden:true});},duration);
+  }catch(error){stop();console.warn('Pneuma Visual Tools: local attack light rendering failed',error);}
+ };
+ const attach=(doc:AmbientLightDocument)=>{
+  if(!finishWait||doc.parent!==scene||!gmOnScene(scene)||!doc.object?.field||!scene.lights.has(doc.id!)||marker(doc)?.key!==key)return;
+  light=doc;snapshot={x:doc.x,y:doc.y,hidden:true};
+  const pulse=pendingPulse;
+  finishWait();
+  if(pulse){
+   const remaining=pulse.until-Date.now();
+   if(remaining>0&&canRender())showPulse(pulse.point,remaining);
+  }
+ };
+ // A reused light arrives via updateAmbientLight; a new one may still need to draw.
+ const ready=new Promise<void>(resolve=>{
+  let listeners=waitingLights.get(key);
+  if(!listeners)waitingLights.set(key,listeners=new Set());
+  listeners.add(attach);
+  finishWait=()=>{
+   listeners.delete(attach);
+   if(!listeners.size)waitingLights.delete(key);
+   if(waitTimer!==undefined)clearTimeout(waitTimer);
+   finishWait=undefined;pendingPulse=undefined;resolve();
+  };
+  waitTimer=setTimeout(finishWait,3000);
+ });
+ if(weaponLightAuthority()){
   const id=scene!.id+':'+key;
   if(!preparingLights.has(id)){
    const created=queueLightWork(async()=>{
-    if(closed)return undefined;
+    if(closed||!finishWait||!weaponLightAuthority()||!gmOnScene(scene))return undefined;
     const existing=scene!.lights.find(doc=>marker(doc)?.key===key);if(existing)return existing;
     const pool=scene!.lights.filter(doc=>marker(doc)?.pool===true);
     const reusable=pool.find(doc=>!marker(doc)?.key||(marker(doc)?.expires??0)<=Date.now());
@@ -52,25 +100,18 @@ export function createWeaponLight(weapon:string,origin?:Point,enabled=true,attac
    });
    preparingLights.set(id,created);
    void created.then(doc=>{
-    if(!doc)return;preparedDocument=doc;
+    if(!doc){finishWait?.();return;}
+    preparedDocument=doc;notifyLightAvailable(doc);
     // A lease timeout returns an interrupted attack light to the pool.
     setTimeout(()=>{void release(doc).catch(error=>console.warn('Pneuma Visual Tools: expired attack light release failed',error));},20000);
     if(closed)void release(doc).catch(error=>console.warn('Pneuma Visual Tools: cancelled attack light release failed',error));
-   }).catch(error=>console.warn('Pneuma Visual Tools: attack light preparation failed',error)).finally(()=>preparingLights.delete(id));
+   }).catch(error=>{finishWait?.();console.warn('Pneuma Visual Tools: attack light preparation failed',error);}).finally(()=>preparingLights.delete(id));
   }
+ } else {
+  // The GM may already have prepared the light before this client received the attack.
+  const existing=scene.lights.find(doc=>marker(doc)?.key===key);
+  if(existing)attach(existing);
  }
- const ready=eligible?new Promise<void>(resolve=>{
-  const deadline=Date.now()+3000;
-  finishWait=()=>{if(waitTimer!==undefined)clearTimeout(waitTimer);waitTimer=undefined;finishWait=undefined;resolve();};
-  const check=()=>{
-   if(closed||!canvas.ready||canvas.scene!==scene||Date.now()>=deadline){finishWait?.();return;}
-   const candidate=scene!.lights.find(doc=>marker(doc)?.key===key);
-   // The native placeable must have completed drawing, not merely arrived over the socket.
-   if(candidate?.object?.field){light=candidate;snapshot={x:light.x,y:light.y,hidden:true};finishWait?.();return;}
-   waitTimer=setTimeout(check,20);
-  };
-  check();
- }):undefined;
  const stop=()=>{
   if(closed)return;closed=true;activeLights.delete(stop);finishWait?.();if(timer!==undefined)clearTimeout(timer);timer=undefined;
   if(snapshot)refresh({...snapshot,config:fullConfig});
@@ -82,33 +123,31 @@ export function createWeaponLight(weapon:string,origin?:Point,enabled=true,attac
   }
  };
  const pulse=(phase:'source'|'impact',point:Point,_elevation=0)=>{
-  if(closed||!light||profile?.phase!==phase||!canvas.ready||canvas.scene!==scene||document.hidden)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!game.settings!.get('pneuma-visualtools','weaponAnimations'))return;
-  if(game.settings!.get('pneuma-visualtools','weaponLighting')===false){stop();return;}
-  try{
-   refresh({x:point.x,y:point.y,hidden:false,config:fullConfig});if(timer!==undefined)clearTimeout(timer);
-   timer=setTimeout(()=>{timer=undefined;refresh({hidden:true});},profile.duration);
-  }catch(error){stop();console.warn('Pneuma Visual Tools: local attack light rendering failed',error);}
+  if(profile.phase!==phase||!canRender())return;
+  if(light)showPulse(point,profile.duration);
+  else if(finishWait)pendingPulse={point,until:Date.now()+profile.duration};
  };
  let lastMove=-Infinity;
  const move=(point:Point)=>{
-  if(weapon!=='rocket'||closed||!light||!canvas.ready||canvas.scene!==scene||document.hidden||Date.now()-lastMove<33)return;
-  if(game.settings!.get('pneuma-visualtools','weaponLighting')===false){stop();return;}
-  if(!game.settings!.get('pneuma-visualtools','weaponAnimations')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(weapon!=='rocket'||!light||Date.now()-lastMove<33||!canRender())return;
   lastMove=Date.now();const distance=scene?.grid?.distance||2;
   try{refresh({x:point.x,y:point.y,hidden:false,config:{bright:Math.min(config.bright,distance*.5),dim:Math.min(config.dim,distance),luminosity:.65}});}
   catch(error){stop();console.warn('Pneuma Visual Tools: rocket light movement failed',error);}
  };
- if(eligible)activeLights.add(stop);
+ activeLights.add(stop);
  return {ready,pulse,move,stop};
 }
 
 /** Recover only expired module-owned lights after an interrupted client. */
 export function registerWeaponLightCleanup():void {
- Hooks.on('pneumaWeaponLightingChanged',()=>{if(game.settings!.get('pneuma-visualtools','weaponLighting')===false)for(const stop of [...activeLights])stop();});
+ const stopAll=()=>{for(const stop of [...activeLights])stop();};
+ Hooks.on('drawAmbientLight',object=>notifyLightAvailable(object.document));
+ Hooks.on('updateAmbientLight',doc=>notifyLightAvailable(doc));
+ Hooks.on('canvasTearDown',stopAll);
+ Hooks.on('pneumaWeaponLightingChanged',()=>{if(game.settings!.get('pneuma-visualtools','weaponLighting')===false)stopAll();});
  const cleanup=async()=>{
-  if(!weaponLightAuthority()||!canvas.scene)return;
-  const scene=canvas.scene;
+  if(!weaponLightAuthority()||!canvas?.scene)return;
+  const scene=canvas?.scene;
   const expired=scene.lights.filter(light=>{const data=marker(light);return typeof data?.expires==='number'&&data.expires>0&&data.expires<Date.now();});
   for(const doc of expired){const data=marker(doc)!;
    if(data.pool)await releaseWeaponLight(scene,doc,data.key??'');else await doc.delete();
@@ -116,5 +155,5 @@ export function registerWeaponLightCleanup():void {
  };
  const run=()=>{void cleanup().catch(error=>console.warn('Pneuma Visual Tools: stale attack light cleanup failed',error));};
  Hooks.once('ready',run);Hooks.on('canvasReady',run);
- const timer=setInterval(run,15000);window.addEventListener('pagehide',()=>clearInterval(timer));
+ const timer=setInterval(run,15000);window.addEventListener('pagehide',()=>{clearInterval(timer);stopAll();});
 }

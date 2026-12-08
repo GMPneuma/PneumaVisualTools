@@ -96,7 +96,7 @@ export function decorateRailDefender(message: ChatMessage, root: HTMLElement, op
   const name = rail?.querySelector('.pneuma-exchange-defender');
   if (!rail || !name || !message.visible || message.isContentVisible === false || (message.blind && !game.user!.isGM)) return;
   // Grenade is an action object, not a defending actor.
-  if (root.querySelector('.pneuma-aoe-card')) return;
+  if (root.matches('.pneuma-chat-type-aoe') || root.querySelector('.pneuma-aoe-card')) return;
   let image = rail.querySelector<HTMLImageElement>('.pneuma-exchange-defender-image');
   if (!image) {
     const flags = (message.flags as Record<string, {
