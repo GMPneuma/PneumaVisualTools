@@ -24,7 +24,7 @@ for (const file of ['theme-customizer.css', 'theme-customizer.hbs']) await cp(re
 for (const file of ["module.json", "README.md", "CHANGELOG.md"]) {
   await cp(resolve(root, file), resolve(output, file));
 }
-for (const file of ["pneuma-visualtools.css", "chat-cards.css", "chat-hub.css", "chat-theme.css", "chat-dice.css", "chat-dice-settings.hbs", "weapon-light-settings.hbs", "effects-preview.hbs", "bottom-dock.hbs", "quick-styles.hbs", "chat-dice-template.zip", "en.json"]) {
+for (const file of ["pneuma-visualtools.css", "netspace-circuit.svg", "netspace-ice.svg", "chat-cards.css", "chat-hub.css", "chat-theme.css", "chat-dice.css", "chat-dice-settings.hbs", "weapon-light-settings.hbs", "effects-preview.hbs", "bottom-dock.hbs", "quick-styles.hbs", "chat-dice-template.zip", "en.json"]) {
   await cp(resolve(root, "src", file), resolve(output, file));
 }
 for (const file of (await readdir(resolve(root, "src"))).filter(name => /^(?:weapon-[a-z-]+|dice-pneuma-[a-z0-9_]+)\.webp$/.test(name))) {

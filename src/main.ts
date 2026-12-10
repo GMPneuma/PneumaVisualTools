@@ -19,12 +19,15 @@ import {registerFireEffects} from './fire-effects.js';
 import {registerIntrusionEffects} from './intrusion-effects.js';
 import {registerEffectsPreview} from './effects-preview.js';
 import {registerWeaponEffects} from './weapon-effects.js';
+import { registerTokenProperties } from './token-properties.js';
+import { registerSheetShortcuts } from './sheet-shortcuts.js';
 const MODULE_ID = "pneuma-visualtools";
 
 Hooks.once("init", () => {
   registerThemeCustomizer();
   registerFoundryThemeShortcut();
   registerVisualSettings();
+  registerTokenProperties();
   registerQuickStyles();
   registerBottomDock();
   registerWindowEscapeProtection();
@@ -54,3 +57,5 @@ Hooks.once("init", () => {
   if (RELEASE_FEATURES.weaponEffects) registerWeaponEffects();
   console.info(MODULE_ID + " | Initialized");
 });
+
+Hooks.once('ready', registerSheetShortcuts);

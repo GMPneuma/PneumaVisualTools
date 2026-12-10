@@ -1,6 +1,12 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.1 - 2026-12-10
+
+- Add optional Simplified Token Properties, Shift-double-click access for editable tokens, and actor sheet actions in the title bar.
+- Style NetSpace chat cards with circuit and Black ICE artwork, combat roll layouts, and hidden-speaker portrait handling.
+- Apply canvas menu themes to NetSpace actions and clarify disabled controls in Pneuma Hub windows. The Bottom Dock supports the Combat Tools 60 px portrait option.
+
+## 2.0.0
 
 - Support Foundry VTT v13 and its native chat rendering. Soundboard and Scene Previews have moved to Scene Tools.
 - Add Quick Styles and a bottom dock for the Foundry player list, macro bar, and optional Combat Tools portraits.

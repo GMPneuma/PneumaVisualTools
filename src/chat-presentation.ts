@@ -30,6 +30,7 @@ export function arrangeChatCard(root: HTMLElement, message?: ChatMessage): void 
   }
   // Use visible headings only; generic concealed attacks get no inferred art.
   for (const heading of Array.from(root.querySelectorAll<HTMLElement>('.pneuma-chat-action'))) {
+    if (root.classList.contains('pvt-netspace')) break;
     const attackKind = heading.querySelector('.rollcard-subtitle-center')?.textContent ?? '';
     if (!heading.querySelector('[data-action="rollDamage"]') && !(root.matches('.pneuma-chat-type-aoe') || root.querySelector('.pneuma-aoe-card')) && !/\b(attack|throw|autofire|suppressive fire)\b/i.test(attackKind)) continue;
     const title = heading.querySelector<HTMLElement>('.pneuma-attack-name, .text-normal, h3');
@@ -129,7 +130,7 @@ export function arrangeCardSections(root: HTMLElement): void {
   // Save the primary row for the optional side-by-side density layout.
   const attack = sections?.querySelector<HTMLElement>(':scope > :is(.pneuma-chat-section-attack, .pneuma-resolution-attack), :scope > .pneuma-attack-result');
   const defense = sections?.querySelector<HTMLElement>(':scope > :is(.pneuma-chat-section-evade, .pneuma-resolution-evade)');
-  root.classList.toggle('pvt-opposed-opening', Boolean(attack && defense));
+  root.classList.toggle('pvt-opposed-opening', Boolean(attack && defense && !defense.nextElementSibling?.matches('.pneuma-resolution-evade')));
   if (attack && defense) property(root, '--pvt-opposed-row', attack.style.getPropertyValue('--pvt-row'));
   else if (root.style.getPropertyValue('--pvt-opposed-row')) root.style.removeProperty('--pvt-opposed-row');
   for (const [node, names] of wanted) {
@@ -185,7 +186,7 @@ function arrangeCardHeader(root: HTMLElement): void {
   if (skill || stat || role) header.classList.add('pneuma-heading-check');
   if (nativeKind && (skill || stat || role || initiative)) nativeKind.classList.add('pneuma-relocated-heading');
   if (initiative) header.classList.add('pneuma-heading-initiative');
-  header.classList.add(net ? 'pneuma-heading-net' : skill ? 'pneuma-heading-skill' : title.classList.contains('pneuma-card-title') ? 'pneuma-heading-plain' : 'pneuma-heading-attack');
+  header.classList.add(net || root.classList.contains('pvt-netspace') ? 'pneuma-heading-net' : skill ? 'pneuma-heading-skill' : title.classList.contains('pneuma-card-title') ? 'pneuma-heading-plain' : 'pneuma-heading-attack');
   if (skill) {
     const action = rail.querySelector('.pneuma-rail-action');
     if (action) action.textContent = 'Skill';
@@ -343,7 +344,7 @@ function arrangeRailAction(root: HTMLElement, message?: ChatMessage): void {
     } else if (aoe?.kind === 'suppression') setAction('Suppress');
     else setAction('Attack');
   } else if (root.matches('.pneuma-chat-type-exchange') || root.querySelector('.pneuma-exchange-header')) {
-    setAction('Attack');
+    setAction(root.classList.contains('pvt-netspace') ? 'NetSpace' : 'Attack');
   } else {
     const subtitle = heading?.querySelector<HTMLElement>('.rollcard-subtitle-center');
     if (subtitle && !subtitle.querySelector('a, button') && subtitle.textContent?.trim()) {

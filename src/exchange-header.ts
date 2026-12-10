@@ -54,14 +54,33 @@ function defenderImage(data: ExchangeHeaderData, options: PortraitOptions): {src
 
 export function decorateExchangeHeader(message: ChatMessage, root: HTMLElement, options: PortraitOptions): void {
   if (!message.visible || message.isContentVisible === false || (message.blind && !game.user!.isGM)) return;
-  const data = ((message.flags ?? {}) as Record<string, {exchange?: ExchangeHeaderData}>)["pneuma-combattools"]?.exchange;
+  const flags = (message.flags ?? {}) as Record<string, {exchange?:ExchangeHeaderData; space?:string; header?:Partial<ExchangeHeaderData> & {ice?:boolean}}>;
   const content = root.querySelector<HTMLElement>(".message-content");
-  if (!data || !content || root.querySelector(".pneuma-exchange-header")
-    || ![data.attackerName, data.defenderName, data.title].every(value => typeof value === "string" && value.trim())) return;
+  if (!content || root.querySelector(".pneuma-exchange-header")) return;
+  const legacy = content.querySelector<HTMLElement>(".pnt-net-exchange");
+  const net = flags["pneuma-nettools"];
+  const netspace = net?.space==="netspace" || !!legacy;
+  const alias=message.speaker?.alias ?? "";
+  const names=legacy ? alias.split(" → ") : [];
+  const header=net?.header;
+  const data=netspace ? {
+    title:header?.title || legacy?.getAttribute("aria-label") || legacy?.querySelector(".text-normal, strong")?.textContent?.trim() || "NetSpace",
+    attackerName:header?.attackerName || names[0] || "",
+    defenderName:header?.defenderName || names[1] || "",defender:header?.defender,defenderActor:header?.defenderActor,
+  } : flags["pneuma-combattools"]?.exchange;
+  if (!data || (!netspace && ![data.attackerName, data.defenderName, data.title].every(value => typeof value === "string" && value.trim()))) return;
+  if (netspace) {
+    root.classList.add("pvt-netspace");
+    // Retain the native roll and interactive children when relocating its standalone title.
+    const native=content.querySelector<HTMLElement>(":scope > .rollcard > .rollcard-top");
+    if (native && !native.querySelector("button,a,input,[data-action]")) native.classList.add("pneuma-relocated-heading");
+    legacy?.querySelector<HTMLElement>(":scope > .pnt-card-title, :scope > strong")?.classList.add("pneuma-relocated-heading");
+  }
   const row = document.createElement("div");
   row.className = "pneuma-exchange-header";
   for (const [index, value] of [data.attackerName, data.title, data.defenderName].entries()) {
-    if (index) {
+    if (!value) continue;
+    if (index && row.childElementCount) {
       const arrow = document.createElement("span");
       arrow.className = "pneuma-exchange-arrow"; arrow.textContent = "→"; row.append(arrow);
     }
@@ -69,10 +88,11 @@ export function decorateExchangeHeader(message: ChatMessage, root: HTMLElement, 
     label.className = ["pneuma-exchange-attacker", "pneuma-exchange-weapon", "pneuma-exchange-defender"][index]!;
     label.textContent = value; label.title = value;
     if (index === 1) {
-      const src = weaponImage(data) || weaponSilhouette(data.title);
-      if (src) {
+      const src = netspace ? "" : weaponImage(data) || weaponSilhouette(data.title);
+      if (netspace || src) {
         const img = document.createElement("span"); img.className = "pneuma-exchange-weapon-image";
-        img.setAttribute("aria-hidden", "true"); img.style.maskImage = `url("${src}")`;
+        img.setAttribute("aria-hidden", "true"); if (netspace) img.classList.add(header?.ice ? "pvt-net-ice-art" : "pvt-net-circuit-art");
+        else img.style.maskImage = `url("${src}")`;
         label.prepend(img);
       }
     }

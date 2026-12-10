@@ -65,6 +65,49 @@ try {
     window.hooks.renderChatMessageHTML(window.msg,window.fixture("roll"));
     window.hooks.renderChatMessageHTML(window.msg,window.fixture("text",false));
   });
+  // NetSpace uses the same title slot and opposed grid as the physical exchange.
+  const netCards = await page.evaluate(() => {
+    const originalSkin = window.values.chatSkin;
+    window.values.chatSkin = "compact";
+    const render = (id, ice, sections, visible=true) => {
+      const card = window.fixture(id, false);
+      const content = card.querySelector(".message-content");
+      const wrapper = document.createElement("div");
+      wrapper.className = "pneuma-resolution-card pnt-net-exchange";
+      for (const kind of sections) {
+        const section = document.createElement("section");
+        section.className = "pneuma-resolution-section pneuma-chat-section pneuma-resolution-"+kind+" pneuma-chat-section-"+kind;
+        section.dataset.pneumaSection = kind;
+        section.textContent = kind;
+        wrapper.append(section);
+      }
+      content.replaceChildren(wrapper);
+      window.hooks.renderChatMessageHTML({...window.msg, isContentVisible:visible,
+        flags:{"pneuma-nettools":{space:"netspace",header:{title:"Zap",attackerName:"Callie",defenderName:"Wisp",ice}}}}, card);
+      return card;
+    };
+    const opposed = render("net-ice",true,["attack","evade","result"]);
+    const action = render("net-action",false,["attack","result"]);
+    const watchers = render("net-watchers",false,["attack","evade","evade","result"]);
+    const hidden = render("net-private",true,[],false);
+    const bounds = (card,kind,index=0) => card.querySelectorAll(".pneuma-chat-section-"+kind)[index].getBoundingClientRect();
+    const art = card => card.querySelector(".pneuma-card-heading .pneuma-exchange-weapon-image");
+    const attack=bounds(opposed,"attack"), defense=bounds(opposed,"evade"), result=bounds(opposed,"result");
+    const checks = {
+      ice:art(opposed)?.classList.contains("pvt-net-ice-art"),
+      action:art(action)?.classList.contains("pvt-net-circuit-art"),
+      label:opposed.querySelector(".pneuma-rail-action")?.textContent,
+      title:opposed.querySelector(".pneuma-exchange-weapon")?.textContent,
+      opposed:attack.width>0 && attack.top===defense.top && attack.right<=defense.left && result.top>=attack.bottom,
+      watchers:bounds(watchers,"evade",1).top>=bounds(watchers,"evade").bottom,
+      private:hidden.querySelector(".pneuma-card-heading")===null,
+      ordinary:!document.querySelector("#roll .pvt-net-circuit-art, #roll .pvt-net-ice-art")
+    };
+    [opposed,action,watchers,hidden].forEach(card=>card.remove());
+    window.values.chatSkin = originalSkin;
+    return checks;
+  });
+  assert.deepEqual(netCards,{ice:true,action:true,label:"NetSpace",title:"Zap",opposed:true,watchers:true,private:true,ordinary:true});
   // Foundry 13.351 sidebar/tabs/chat/log.hbs and foundry2.css size messages through the chat list.
   await page.addStyleTag({ content: `
     @layer foundryTreatmentFixture {

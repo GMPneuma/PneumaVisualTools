@@ -212,6 +212,14 @@
   width: 36%; right: 4px; display: flex; align-items: center; justify-content: center;
   font-size: 34px; color: var(--pvt-art-color);
 }
+.chat-message.pneuma-chat-card .pvt-net-circuit-art {
+  mask-image: url("./netspace-circuit.svg");
+  background-color: color-mix(in srgb, var(--pvt-art-color) 35%, #36d8e5);
+}
+.chat-message.pneuma-chat-card .pvt-net-ice-art {
+  mask-image: url("./netspace-ice.svg");
+  background-color: color-mix(in srgb, var(--pvt-art-color) 35%, #f54f74);
+}
 .chat-message.pneuma-chat-card .pneuma-heading-check .pneuma-header-symbol { font-size: 24px; }
 .chat-message.pneuma-chat-card .pneuma-check-dv { padding: 0 10px; color: var(--pvt-muted); font-size: 12px; }
 

@@ -44,6 +44,7 @@ function portraitFor(message: ChatMessage): {src: string; actor?: string; token?
   const speaker = message.speaker;
   const token = speaker.scene && speaker.token
     ? game.scenes?.get(speaker.scene)?.tokens.get(speaker.token) : undefined;
+  if ((message.flags as Record<string,{space?:string}>)?.["pneuma-nettools"]?.space === "netspace" && token?.hidden && !game.user!.isGM) return {src:""};
   const ordinary = !message.isRoll && [CONST.CHAT_MESSAGE_STYLES.OOC,
     CONST.CHAT_MESSAGE_STYLES.IC, CONST.CHAT_MESSAGE_STYLES.EMOTE].some(style => style === message.style);
   // OOC chat and whispers commonly save only an alias. Use the author, never
@@ -97,7 +98,7 @@ function renderChatCardContent(message: ChatMessage, root: HTMLElement):void {
 
   // Move actual nodes, preserving native delegated and direct event handlers.
   const action = root.querySelector<HTMLElement>(":is(.pneuma-chat-section-content, .message-content) > .rollcard > :is(.pneuma-chat-section-heading, .rollcard-top)");
-  if (action) {
+  if (action && (message.flags as Record<string,{space?:string}>)?.["pneuma-nettools"]?.space !== "netspace") {
     action.classList.add("pneuma-chat-action");
     header.append(action);
   }

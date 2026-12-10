@@ -9,7 +9,7 @@ const groups = [
  ['Visual Skinning','visualSkinningEnabled','quickStyles','paletteTheme','windowTheme','canvasTheme','sidebarTheme'],
  ['Attack Visuals','weaponAnimations','weaponIntensity','weaponSounds','weaponVolume','weaponLighting','weaponLightVision','weaponLightMenu'],
  ['Bottom Dock Bar','bottomDock','dockOptions'],
- ['Tweaks','expandSidebarOnLoad','fixEscapeKey'],
+ ['Tweaks','expandSidebarOnLoad','fixEscapeKey','simplifiedTokenProperties'],
  ['Effects','screenEffects','tokenEffects','effectsPreview'],
 ] as const;
 const settingsCleanup = new WeakMap<HTMLElement, () => void>();

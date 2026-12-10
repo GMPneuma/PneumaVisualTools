@@ -2,6 +2,10 @@
   "PNEUMA_VISUALTOOLS": {
     "Title": "Pneuma's Visual Tools"
   },
+  "PNEUMA_VISUALTOOLS.SimplifiedTokenProperties": "Simplified Token Properties",
+  "PNEUMA_VISUALTOOLS.SimplifiedTokenPropertiesHint": "Keep common token fields visible and collapse the other groups. Reopen Token Properties to apply.",
+  "PNEUMA_VISUALTOOLS.TokenAdditionalIdentity": "Additional Identity Options",
+  "PNEUMA_VISUALTOOLS.TokenAdditionalAppearance": "Additional Appearance Options",
   "PNEUMA_VISUALTOOLS.ChatCardsName": "Enable Chat Card Re-Skin",
   "PNEUMA_VISUALTOOLS.ChatCardsHint": "Portraits and compact action/result sections on chat messages. Reload to apply.",
   "PNEUMA_VISUALTOOLS.ChatPortraitSourceName": "Chat portrait image",

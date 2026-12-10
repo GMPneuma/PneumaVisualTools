@@ -54,7 +54,7 @@ html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .wind
   background:linear-gradient(115deg,#55dce71c,transparent 52%),#101c23;
   border-bottom:1px solid var(--pvt-base-accent); color:#e5eff1;
 }
-html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:hover {border-color:var(--pvt-base-accent,var(--cpr-background-border));}
+html[data-pvt-base^="pneuma-"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:hover:not(:disabled,[aria-disabled="true"]) {border-color:var(--pvt-base-accent,var(--cpr-background-border));}
 
 /* Colorization sits above the base: accents, not replacement neutral fills. */
 html.pvt-colored-buttons :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)).cpr button:not(:disabled) {
@@ -109,9 +109,17 @@ html[data-pvt-base="pneuma-dark"] :is(.window-app,.application:where(:has(> .win
 
 /* Preserve cyan for fine Hub outlines while broad sheet frames stay muted. */
 html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(.pvt-preset-swatch) {border-radius:3px;}
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(:disabled):not(.pvt-preset-swatch):is(:hover,:focus-visible) {
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(:disabled,[aria-disabled="true"]):not(.pvt-preset-swatch):is(:hover,:focus-visible) {
   background-color:#234653;
   border-color:var(--pvt-base-accent);
+}
+
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:is(:disabled,[aria-disabled="true"]) {
+  background:var(--pvt-base-window);
+  color:var(--pvt-base-muted);
+  border-color:color-mix(in srgb,var(--pvt-base-button-border) 50%,var(--pvt-base-window));
+  box-shadow:none;
+  cursor:not-allowed;
 }
 
 html[data-pvt-base="pneuma-hub"] .tab-label.active .tab-highlight {color:inherit;}
@@ -120,7 +128,7 @@ html[data-pvt-base="pneuma-hub"] .tab-label.active .tab-highlight {color:inherit
 html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) a:is(:hover,:focus-visible) {
   text-shadow:0 0 8px var(--pvt-base-accent);
 }
-html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(:disabled):is(:hover,:focus-visible) {
+html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) button:not(:disabled,[aria-disabled="true"]):is(:hover,:focus-visible) {
   box-shadow:0 0 6px var(--pvt-base-accent);
 }
 html[data-pvt-base="pneuma-hub"] :is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard)) :is(.tabs .item.active,.tab-label.active) {
@@ -402,30 +410,30 @@ html[data-pvt-canvas] #players #players-expand {
 .pvt-actions button:last-child { font-weight:600; }
 
 /* Token HUD menus share one canvas surface. Only the pointed-at action lights up. */
-html[data-pvt-canvas] #token-hud .pneuma-combat-menu {
+html[data-pvt-canvas] :is(#token-hud, .pneuma-combat-menu-host) .pneuma-combat-menu {
   --pneuma-hud-menu-background:var(--pvt-ui-bg);
   --pneuma-hud-menu-color:var(--pvt-ui-ink);
   --pneuma-hud-menu-border-color:var(--pvt-ui-border);
   --pneuma-menu-hover-background:var(--pvt-ui-hover);
   --pneuma-menu-hover-outline:var(--pvt-classic-accent,var(--pvt-ui-accent-border,var(--pvt-ui-active)));
 }
-html[data-pvt-canvas] #token-hud .pneuma-combat-menu .combat-heading {
+html[data-pvt-canvas] :is(#token-hud, .pneuma-combat-menu-host) .pneuma-combat-menu .combat-heading {
   background:var(--pvt-ui-field);
   color:var(--pvt-ui-ink);
   border:1px solid var(--pneuma-menu-hover-outline);
   border-radius:3px;
 }
-html[data-pvt-canvas] #token-hud .pneuma-combat-menu button {
+html[data-pvt-canvas] :is(#token-hud, .pneuma-combat-menu-host) .pneuma-combat-menu button {
   background:transparent;
   border:0;
   box-shadow:none;
   color:inherit;
 }
-html[data-pvt-canvas] #token-hud .pneuma-combat-menu button:enabled:is(:hover,:focus-visible):not([aria-disabled="true"]) {
+html[data-pvt-canvas] :is(#token-hud, .pneuma-combat-menu-host) .pneuma-combat-menu button:enabled:is(:hover,:focus-visible):not([aria-disabled="true"]) {
   background:var(--pneuma-menu-hover-background);
   color:var(--pvt-ui-hover-ink,var(--pvt-ui-ink));
   box-shadow:var(--pvt-canvas-glow,none);
 }
-html[data-pvt-canvas="pneuma-classic"] #token-hud .pneuma-combat-menu {
+html[data-pvt-canvas="pneuma-classic"] :is(#token-hud, .pneuma-combat-menu-host) .pneuma-combat-menu {
   --pvt-canvas-glow:0 0 6px 1px var(--pvt-classic-accent),inset 0 0 0 1px var(--pvt-classic-accent);
 }
