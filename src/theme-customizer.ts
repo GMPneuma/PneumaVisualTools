@@ -107,7 +107,7 @@ export function applyCustomTheme(): void {
     writeStyle('pvt-minimal-palettes',rules.join('\n'));
   }
   const windows=':is(.window-app,.application:where(:has(> .window-header))):where(:not(#pvt-soundboard))';
-  const scope=windows+'.cpr';
+  const scope=windows+':is(.cpr,:has(> .window-content .blackice-sheet))';
   const base=theme.base;
   let baseCSS='';
   if(base) {

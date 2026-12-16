@@ -73,8 +73,8 @@ try {
   }
   for(const id of ['attack-false','attack-true','grenade','grapple-Grab','grapple-Break-Grapple','grapple-Release','grapple-Choke','grapple-Throw','long-name','solid-name','skill','quickhack','reload']){
    const card=page.locator('#'+id);
-   assert.equal(await card.locator('.pneuma-rail-arrow').count(),1,id+' has one arrow');
-   assert.equal(await card.locator('.pneuma-rail-arrow').innerText(),'↓');
+   assert.equal(await card.locator('.pneuma-rail-action').count(),1,id+' has one action label');
+   assert.match(await card.locator('.pneuma-rail-action').evaluate(el=>getComputedStyle(el,'::before').content),/↓/);
    if(skin.startsWith('compact') && id==='attack-true') {
     for(const count of [1,2]) {
      await card.locator('.pneuma-resolution-attack .d10-dice-div').evaluate((group,count)=>{const die=group.querySelector('img');group.replaceChildren(die);if(count===2)group.append(die.cloneNode(true));},count);
@@ -100,13 +100,13 @@ try {
    }
    if(skin.startsWith('compact') && id==='attack-false') assert.equal(await card.locator('.d10-dice-div img').evaluate(img=>img.getBoundingClientRect().width),36);
    const layout=await card.evaluate(root=>{
-    const nodes=[root.querySelector('.pneuma-chat-identity .message-sender, .pneuma-chat-identity .pneuma-exchange-attacker'),root.querySelector('.pneuma-rail-arrow'),root.querySelector('.pneuma-rail-action')];
+    const nodes=[root.querySelector('.pneuma-chat-identity .message-sender, .pneuma-chat-identity .pneuma-exchange-attacker'),root.querySelector('.pneuma-rail-action')];
     const rects=nodes.map(n=>n.getBoundingClientRect());
     const rail=root.querySelector('.pneuma-participant-rail').getBoundingClientRect();
     const portrait=root.querySelector('.pneuma-chat-portrait').getBoundingClientRect();
     const target=root.querySelector('.pneuma-exchange-defender')?.getBoundingClientRect();
     const targetImage=root.querySelector('.pneuma-exchange-defender-image')?.getBoundingClientRect();
-    return {stacked:rects[0].bottom<=rects[1].top+1&&rects[1].bottom<=rects[2].top+1,below:!target||target.top>=rects[2].bottom-1,noSecondArrow:!target||nodes[2].nextElementSibling===root.querySelector('.pneuma-exchange-defender'),portrait:Math.abs(portrait.width-portrait.height)<1&&Math.abs(portrait.width-(root.classList.contains("pneuma-skin-compact")?36:rail.width))<2,targetSize:!targetImage||(root.classList.contains("pneuma-skin-compact")?targetImage.width===0&&targetImage.height===0:targetImage.width===48&&targetImage.height===48),fits:!window.cardOverflows(root)&&rects.every(r=>r.left>=rail.left&&r.right<=rail.right),minFont:parseFloat(getComputedStyle(nodes[0]).fontSize)>=11};
+    return {stacked:rects[0].bottom<=rects[1].top+1,below:!target||target.top>=rects[1].bottom-1,noSecondArrow:!target||nodes[1].nextElementSibling===root.querySelector('.pneuma-exchange-defender'),portrait:Math.abs(portrait.width-portrait.height)<1&&Math.abs(portrait.width-(root.classList.contains("pneuma-skin-compact")?36:rail.width))<2,targetSize:!targetImage||(root.classList.contains("pneuma-skin-compact")?targetImage.width===0&&targetImage.height===0:targetImage.width===48&&targetImage.height===48),fits:!window.cardOverflows(root)&&rects.every(r=>r.left>=rail.left&&r.right<=rail.right),minFont:parseFloat(getComputedStyle(nodes[0]).fontSize)>=11};
    });
    assert.deepEqual(layout,{stacked:true,below:true,noSecondArrow:true,portrait:true,targetSize:true,fits:true,minFont:true},id+' '+skin+' '+width);
   }
@@ -178,14 +178,15 @@ try {
   assert.equal(await pencil.getAttribute('data-clicked'),'yes');
  }
  await page.evaluate(()=>applyChatSkin(document.querySelector('#attack-false'),'compact'));
- assert.equal(await page.locator('#plain .pneuma-rail-arrow').count(),0);
+ assert.equal(await page.locator('#plain .pneuma-participant-rail > .pneuma-rail-action').count(),0);
  assert.equal(await page.locator('#grenade .pneuma-rail-action').innerText(),'Throw');
  assert.equal(await page.locator('#grenade .pneuma-exchange-defender').innerText(),'Grenade');
  assert.equal(await page.locator('#quickhack .message-sender').innerText(),'Unknown Netrunner','concealed attacker name is retained');
  await page.locator('#attack-false [data-action="rollDamage"]').click();
  assert.equal(await page.evaluate(()=>damageClicks),1,'native damage control remains delegated');
  await page.evaluate(()=>{const root=document.querySelector('#attack-false');arrangeChatCard(root);installRollPopovers(root);});
- assert.equal(await page.locator('#attack-false .pneuma-rail-arrow').count(),1);
+ assert.equal(await page.locator('#attack-false .pneuma-rail-action').count(),1);
+ assert.equal(await page.locator('#attack-false .pneuma-rail-arrow').count(),0);
  await page.locator('#attack-true').screenshot({path:new URL('../docs/ultra-compact-opposed-check.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
  await page.locator('#attack-false').screenshot({path:new URL('../docs/ultra-compact-action-rail-check.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
  console.log('Stacked actor / down arrow / action / target rails, no second arrow, retained portrait sizes, evasion/no-evasion, grapple family, grenade, skill, long names, native controls and idempotence passed in all four skins at 260/300/400px.');

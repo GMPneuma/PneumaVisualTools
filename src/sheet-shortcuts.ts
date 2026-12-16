@@ -44,6 +44,15 @@ function promoteActorControls(app: foundry.applications.api.ApplicationV2.Any): 
   const header = controls.parentElement;
   if (!header) return;
   header.querySelectorAll('.pvt-actor-header-action').forEach(button => button.remove());
+
+  // Theatre Inserts uses custom click handlers on Foundry's original menu entries.
+  const hasTheatreControls = entries.some(entry => entry.matches(
+    '[data-action="configure-theatre"], [data-action="add-to-theatre-navbar"]',
+  ));
+  if (hasTheatreControls) {
+    controls.classList.remove('pvt-actor-controls-promoted');
+    return;
+  }
   controls.classList.toggle('pvt-actor-controls-promoted', entries.length > 0);
 
   for (const entry of entries) {

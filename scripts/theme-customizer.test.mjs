@@ -49,7 +49,7 @@ for(const {id} of BASE_SKINS) {
  assert.notEqual(purple.odd,purple.even,'Alternating shades remain distinct');
 }
 assert.deepEqual(baseVariables('default-light'),{});assert.deepEqual(baseVariables('default-dark'),{});
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const browser=await chromium.launch({channel:process.env.PNEUMA_BROWSER_CHANNEL ?? 'msedge',headless:true});
 try {
  const page=await browser.newPage({viewport:{width:1300,height:950}});
  await page.setContent('<div id="native" class="sheet window-app cpr"><header class="window-header"><h4 class="window-title">Character</h4><a class="header-button"><i>×</i>Close</a><button type="button">Menu</button></header><div class="window-content"><h2>Existing sheet</h2><nav class="navtabs-right"><a class="tab-label active"><span class="tab-highlight">Skills</span></a><a class="tab-label">Gear</a></nav><div class="skills-tab"><ol class="items-list"><li class="items-header">Combat skills</li><li class="item"><span class="text-pill">REF</span><input class="skill-input" value="6"></li><li class="item"><div class="item-name"><a data-roll-type="skill">Second skill</a></div><span class="skill-base">12</span></li><li class="item">Third skill</li></ol></div></div></div><div id="native-dialog" class="window-app cpr"><div class="window-content"><form class="dialog-sheet"><h2>Existing roll dialog</h2><div class="dialog-item flexrow">REF <input type="number" value="8"></div><div class="dialog-item flexrow">Handgun <input type="number" value="6"></div><div class="dialog-footer"><button class="cpr-dialog-button" type="button">Confirm</button></div></form></div></div>');
@@ -138,6 +138,8 @@ try {
  const token=(selector,name)=>page.locator(selector).evaluate((node,key)=>getComputedStyle(node).getPropertyValue(key).trim(),name);
  await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend',
    '<section id="pvt-soundboard" class="application"><header class="window-header"><h1>Soundboard</h1></header><div class="window-content"><button class="ui-control">Play</button></div></section>'));
+ await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend',
+   '<section id="black-ice" class="sheet actor window-app"><header class="window-header"><button type="button">Close</button></header><div class="window-content"><form><div class="blackice-sheet" style="background-color:var(--cpr-background-border)"><input name="name" value="Raven"></div></form></div></section>'));
  const checkSoundboardCanvas=async()=>{
    for(const name of ['--pvt-ui-bg','--pvt-ui-field','--control-bg-color','--control-hover-bg-color','--control-active-icon-color']){
      assert.equal(await token('#pvt-soundboard',name),await token('#scene-controls',name),'Soundboard follows canvas '+name);
@@ -151,11 +153,64 @@ try {
    const id=area==='window'?'default-'+mode:mode;
    assert.equal(await pick(area).locator('option[value="'+id+'"]').textContent(),'Cyberpunk '+(mode==='dark'?'Dark':'Light'));
  }
+ await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend',`
+   <section id="catalog-fixture" class="application" style="position:fixed;bottom:0;left:0;z-index:1">
+     <header class="window-header">NET Catalog</header>
+     <div class="window-content">
+       <nav class="pnt-catalog-tabs">
+         <button aria-pressed="false">Programs</button><button aria-pressed="true">NET Objects</button>
+       </nav>
+       <div class="net-catalog-folders">
+         <button aria-current="false">File</button><button aria-current="true">Password</button>
+       </div>
+     </div>
+   </section>`));
+ await page.addStyleTag({content:`
+   .pnt-catalog-tabs button[aria-pressed="true"] { background:#b64e3129; border-color:#b64e31; font-weight:700; }
+   .net-catalog-folders button { background:transparent; border:0; }
+   .net-catalog-folders button[aria-current="true"] { background:#ffffff24; box-shadow:inset 2px 0 #b64e31; }
+ `});
+ const catalog=page.locator('#catalog-fixture');
+ const catalogSelection={
+   'pneuma-dark':{fill:'rgb(154, 138, 126)',mark:'rgb(111, 39, 0)'},
+   'pneuma-light':{fill:'rgb(89, 77, 66)',mark:'rgb(255, 181, 115)'},
+   'pneuma-hub':{fill:'rgb(27, 41, 50)',mark:'rgb(241, 206, 114)'},
+ };
+ const selectionStyle=button=>button.evaluate(element=>{
+   const {backgroundColor,color,boxShadow,fontWeight}=getComputedStyle(element);
+   return {backgroundColor,color,boxShadow,fontWeight};
+ });
  for(const {id} of BASE_SKINS){
    await pick('window').selectOption(id);await apply();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.cprTheme),undefined);
    if(id==='default-light') assert.deepEqual(await settingsSnapshot(),lightSettings);
    if(id==='default-dark') assert.deepEqual(await settingsSnapshot(),darkSettings);
+   if(id.startsWith('default-')) {
+     assert.equal((await selectionStyle(catalog.getByRole('button',{name:'NET Objects'}))).backgroundColor,'rgba(182, 78, 49, 0.16)','Cyberpunk retains the catalog accent');
+   } else {
+     const {fill,mark}=catalogSelection[id];
+     const vars=baseVariables(id);
+     assert.ok(contrast(vars['--pvt-window-selection-fill'],vars['--pvt-base-on-accent'])>=4.5,`${id} selection label contrast`);
+     assert.ok(contrast(vars['--pvt-window-selection-fill'],vars['--pvt-window-selection-mark'])>=3,`${id} selection underline contrast`);
+     await page.mouse.move(0,0);
+     for(const [current,previous] of [['NET Objects','Programs'],['Password','File']]) {
+       const selected=catalog.getByRole('button',{name:current});
+       const unselected=catalog.getByRole('button',{name:previous});
+       const restingStyle=await selectionStyle(selected);
+       assert.equal(restingStyle.backgroundColor,fill,`${id} uses its selection fill for ${current}`);
+       assert.notEqual(restingStyle.backgroundColor,(await selectionStyle(unselected)).backgroundColor,`${id} highlights ${current}`);
+       assert.equal(restingStyle.fontWeight,'700');
+       assert.equal(restingStyle.boxShadow,`${mark} 0px -2px 0px 0px inset`);
+       await selected.hover();
+       assert.deepEqual(await selectionStyle(selected),restingStyle,`${id} preserves selection on hover`);
+       await page.mouse.move(0,0);
+       await unselected.focus();
+       await page.keyboard.press('Tab');
+       assert.equal(await selected.evaluate(element=>element.matches(':focus-visible')),true);
+       assert.equal(await selected.evaluate(element=>getComputedStyle(element).outlineWidth),'2px');
+       assert.deepEqual(await selectionStyle(selected),restingStyle,`${id} preserves selection on keyboard focus`);
+     }
+   }
    if(id!=='pneuma-hub')continue;
    assert.deepEqual(await page.locator('#native-dialog button').evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.borderTopColor,s.borderRadius];}),['rgb(22, 49, 61)','rgb(181, 245, 247)','rgb(84, 135, 146)','3px'],'Hub standard buttons match blue chat controls');
    await page.locator('#native-dialog .window-content').evaluate(e=>e.insertAdjacentHTML('afterbegin','<nav class="tabs"><a class="item active" data-tab="identity">Identity</a><a class="item" data-tab="resources">Resources</a></nav>'));
@@ -192,6 +247,7 @@ try {
    }
 
  }
+ await catalog.evaluate(element=>element.remove());
  await pick('window').selectOption('default-light');await pick('canvas').selectOption('dark');await pick('sidebar').selectOption('light');await apply();
  await checkSoundboardCanvas();
  assert.equal(await token('#scene-controls','--pvt-ui-bg'),'#232b2b');assert.equal(await token('#sidebar','--pvt-ui-bg'),'#eaeaea');
@@ -276,8 +332,13 @@ try {
  await page.evaluate(()=>{document.querySelectorAll('[data-pvt-manage]').forEach(b=>b.remove());mount();});
  assert.equal(await pick('sidebar').inputValue(),personal.sidebar);
  await pick('palette').selectOption('builtin-1');await apply();assert.equal(await token('#native','--pvt-custom-main'),'#64a9b6');
+ const iceSheet=page.locator('#black-ice .blackice-sheet');
+ assert.equal(await iceSheet.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(100, 169, 182)');
+ assert.equal(await token('#black-ice button','border-top-color'),'rgb(100, 169, 182)');
+ assert.equal(await token('#black-ice','--cpr-background-foundry-hover'),'#64a9b6');
  await page.evaluate(()=>game.settings.set('pneuma-visualtools','visualSkinningEnabled',false));
  assert.equal(await token('#sidebar','--pvt-ui-bg'),'');
+ assert.notEqual(await iceSheet.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(100, 169, 182)');
  await page.evaluate(()=>game.settings.set('pneuma-visualtools','visualSkinningEnabled',true));
  for(const area of ['palette','window','canvas','sidebar']){
    const oldName=area==='palette'?'My RED palette':'My '+area;

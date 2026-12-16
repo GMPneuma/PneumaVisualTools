@@ -77,9 +77,10 @@
   background: var(--pvt-footer-trace); opacity: .65; pointer-events: none;
 }
 .chat-message.pneuma-chat-card .pneuma-participant-rail {
+  --pvt-rail-gap: 4px;
   grid-column: 1; grid-row: 1 / var(--pvt-opening-end);
   align-self: stretch; min-width: 0; margin: 0; padding: 0 0 6px;
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  display: flex; flex-direction: column; align-items: center; gap: var(--pvt-rail-gap);
   background: var(--pvt-rail); border-right: 1px solid var(--pvt-line);
 }
 .chat-message.pneuma-chat-card .pneuma-chat-portrait {
@@ -114,10 +115,21 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   white-space: normal; max-height: 2.4em;
 }
-.chat-message.pneuma-chat-card :is(.pneuma-rail-action, .pneuma-rail-arrow) {
+.chat-message.pneuma-chat-card.pvt-netspace .pneuma-rail-name:has(.pvt-net-check) {
+  display: block; max-height: none; white-space: normal; overflow-wrap: anywhere;
+}
+.chat-message.pneuma-chat-card .pvt-net-check {
+  display: block; color: var(--pvt-muted); font-size: 11px; font-weight: 500;
+}
+.chat-message.pneuma-chat-card .pneuma-rail-action {
   width: 100%; box-sizing: border-box; padding: 0 3px; margin: 0;
   text-align: center; font-size: 11px; line-height: 1.2;
   overflow-wrap: anywhere; color: var(--pvt-muted);
+}
+.chat-message.pneuma-chat-card .pneuma-participant-rail > .pneuma-rail-action::before {
+  content: "↓" / "";
+  display: block;
+  margin-bottom: var(--pvt-rail-gap);
 }
 .chat-message.pneuma-chat-card .pneuma-exchange-defender-image {
   width: 48px; height: 48px; flex: 0 0 48px; margin: 0;
@@ -595,7 +607,7 @@
   --pvt-total-size: 30px; --pvt-total-font: 22px; --pvt-mini-size: 24px;
   margin-bottom: 4px;
 }
-.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-participant-rail { gap: 2px; padding-bottom: 3px; }
+.chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-participant-rail { --pvt-rail-gap: 2px; padding-bottom: 3px; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-portrait { width: 36px; height: 36px; align-self: center; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-exchange-defender-image { display: none; }
 .chat-message.pneuma-chat-card.pneuma-skin-compact .pneuma-chat-identity { padding-inline: 2px; }

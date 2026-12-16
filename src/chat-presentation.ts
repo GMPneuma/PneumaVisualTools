@@ -66,8 +66,8 @@ export function arrangeChatCard(root: HTMLElement, message?: ChatMessage): void 
     const context = document.createElement('canvas').getContext('2d');
     if (!context) return;
     for (const name of Array.from(root.querySelectorAll<HTMLElement>('.pneuma-participant-rail :is(.message-sender, .pneuma-exchange-attacker, .pneuma-exchange-defender)'))) {
-      const text = name.textContent?.trim() ?? '';
-      name.title = text; name.classList.add('pneuma-rail-name');
+      const text = name.querySelector('.pvt-net-target')?.textContent ?? name.textContent?.trim() ?? '';
+      name.title = name.textContent?.trim() ?? text; name.classList.add('pneuma-rail-name');
       const style = getComputedStyle(name);
       const width = (root.querySelector('.pneuma-participant-rail')?.clientWidth || 54) - 10;
       let size = 13;
@@ -207,18 +207,13 @@ function arrangeCardHeader(root: HTMLElement): void {
     const originalTitle = adHocDamage.querySelector<HTMLElement>(':scope > h3');
     if (originalTitle) { title.title = originalTitle.textContent?.trim() ?? ''; originalTitle.classList.add('pneuma-relocated-heading'); }
   }
-  rail.querySelectorAll('.pneuma-rail-arrow').forEach(node => node.remove());
-  const arrow = () => {
-    const node = document.createElement('span'); node.className = 'pneuma-rail-arrow';
-    node.textContent = '↓'; node.setAttribute('aria-hidden', 'true'); return node;
-  };
   const portrait = rail.querySelector('.pneuma-chat-portrait');
   const identity = rail.querySelector('.pneuma-chat-identity');
   const target = rail.querySelector('.pneuma-exchange-defender');
   const targetPortrait = rail.querySelector('.pneuma-exchange-defender-image');
   if (portrait) rail.append(portrait);
   if (identity) rail.append(identity);
-  if (!plain && !generic) rail.append(arrow(), action);
+  if (!plain && !generic) rail.append(action);
   else action.remove();
   if (target) { rail.append(target); if (targetPortrait) rail.append(targetPortrait); }
 
@@ -344,7 +339,33 @@ function arrangeRailAction(root: HTMLElement, message?: ChatMessage): void {
     } else if (aoe?.kind === 'suppression') setAction('Suppress');
     else setAction('Attack');
   } else if (root.matches('.pneuma-chat-type-exchange') || root.querySelector('.pneuma-exchange-header')) {
-    setAction(root.classList.contains('pvt-netspace') ? 'NetSpace' : 'Attack');
+    if (!root.classList.contains('pvt-netspace')) setAction('Attack');
+    else {
+      const header=(message?.flags as Record<string,{header?:{action?:string;defenseLabel?:string}}>)?.['pneuma-nettools']?.header;
+      const action=header?.action;
+      setAction(action || 'NetSpace');
+      if (action) {
+        const target=rail.querySelector<HTMLElement>('.pneuma-exchange-defender');
+        const check=header?.defenseLabel;
+        if (target && check) {
+          const name=document.createElement('span');
+          name.className='pvt-net-target';
+          name.textContent=target.textContent;
+          const label=document.createElement('small');
+          label.className='pvt-net-check';
+          label.textContent=' ('+check+')';
+          target.replaceChildren(name,label);
+          root.querySelector('.pnt-check-dv')?.classList.add('pneuma-relocated-heading');
+        }
+        // Watcher rolls keep their individual headings. Never hide interactive controls.
+        for (const section of Array.from(root.querySelectorAll('.pneuma-chat-section-attack, .pneuma-chat-section-evade'))) {
+          if (section.classList.contains('pneuma-chat-section-evade') && !(target && check)) continue;
+          for (const heading of Array.from(section.querySelectorAll('.rollcard-top, .pneuma-resolution-label'))) {
+            if (!heading.querySelector('button,a,input,[data-action],[data-visible-element]')) heading.classList.add('pneuma-relocated-heading');
+          }
+        }
+      }
+    }
   } else {
     const subtitle = heading?.querySelector<HTMLElement>('.rollcard-subtitle-center');
     if (subtitle && !subtitle.querySelector('a, button') && subtitle.textContent?.trim()) {

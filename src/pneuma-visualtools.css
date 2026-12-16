@@ -94,15 +94,18 @@ fieldset[data-pvt-settings-master] legend {
 #pvt-bottom-dock:has(#pvt-dock-combat > :not([hidden])) {
   grid-template-columns: auto minmax(min(28%, 12rem), 1fr) minmax(0, max-content);
 }
-#pvt-bottom-dock .pvt-dock-users {
+#pvt-bottom-dock .pvt-dock-start {
+  display: flex; align-items: center; gap: 6px;
   --player-size: clamp(56px, var(--pvt-macro-size), 72px);
+}
+#pvt-bottom-dock .pvt-dock-users {
   --roster-gap: calc((var(--pvt-dock-height) - var(--player-size)) / 2 + 5px);
   position: relative; width: var(--player-size); height: var(--player-size);
 }
 #pvt-bottom-dock #players { position: absolute; bottom: calc(100% + var(--roster-gap)); left: 0; margin: 0; width: max-content; }
 #pvt-bottom-dock:not(.players-open) #players { display: none; }
 #pvt-bottom-dock.players-open #players-active .players-list { display: flex; }
-#pvt-bottom-dock .pvt-dock-users > .pvt-player-button {
+#pvt-bottom-dock :is(.pvt-dock-users > .pvt-player-button, .pvt-dock-start > button.ui-control) {
   display: flex; flex-flow: column; justify-content: center; align-items: center;
   width: var(--player-size); height: var(--player-size); box-sizing: border-box;
   padding: 2px; gap: 1px; font: inherit;
@@ -110,12 +113,13 @@ fieldset[data-pvt-settings-master] legend {
   color: var(--control-icon-color, var(--color-text-primary));
   border: 1px solid var(--control-border-color, var(--color-cool-4));
 }
-#pvt-bottom-dock .pvt-dock-users > .pvt-player-button:is(:hover,:focus-visible) {
+#pvt-bottom-dock :is(.pvt-dock-users > .pvt-player-button, .pvt-dock-start > button.ui-control):is(:hover,:focus-visible) {
   background-color: var(--control-hover-bg-color, var(--pvt-ui-hover));
   color: var(--control-hover-icon-color, var(--pvt-ui-ink));
   border-color: var(--pvt-classic-accent, var(--pvt-ui-accent-border, var(--control-hover-border-color)));
   box-shadow: var(--pvt-canvas-glow, none);
 }
+#pvt-bottom-dock .pvt-dock-start > button.ui-control i { margin: 0; font-size: 20px; }
 #pvt-bottom-dock .pvt-player-button i { margin: 0; font-size: 14px; }
 #pvt-bottom-dock .pvt-player-button > span { white-space: nowrap; font: 10px/1.1 var(--font-monospace, monospace); }
 #pvt-dock-combat, #pvt-dock-combat > #pneuma-combat-bar { min-width: 0; max-width: 100%; }

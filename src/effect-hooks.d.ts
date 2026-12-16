@@ -2,6 +2,7 @@ import "fvtt-types/configuration";
 declare module "fvtt-types/configuration" {
  namespace Hooks {
   interface HookConfig {
+   pvtRenderDockButtons:(host:HTMLElement)=>void;
    pvtBottomDockChanged:()=>void;
    getSceneControlButtons:(controls:Record<string,foundry.applications.ui.SceneControls.Control>)=>void;
    pneumaVisualToolsPreviewChanged:()=>void;

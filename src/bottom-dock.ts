@@ -17,6 +17,9 @@ const sizes = Object.fromEntries([32,40,48,60,64,80,96].map(size => [size, size+
 const hasCombat = () => !!game.settings!.settings.has("pneuma-combattools.combatBarSize");
 let dock: HTMLElement | undefined;
 let observer: ResizeObserver | undefined;
+let observedSidebar: HTMLElement | undefined;
+let sidebarWidth: number | undefined;
+let positionFrame = 0;
 const slots = new Map<string, Comment>();
 
 function placeNative(id: string, host: HTMLElement) {
@@ -30,11 +33,11 @@ function placeNative(id: string, host: HTMLElement) {
   host.append(node);
 }
 let observedStats: Element | undefined;
-let statsObserver: MutationObserver | undefined;
+let stopStats: (() => void) | undefined;
 function attachPlayerButton() {
   const stats = dock?.querySelector("#players #performance-stats");
   if (!stats || stats === observedStats) return;
-  statsObserver?.disconnect();
+  stopStats?.();
   observedStats = stats;
   const host = dock!.querySelector(".pvt-dock-users")!;
   host.querySelector(".pvt-player-button")?.remove();
@@ -47,24 +50,44 @@ function attachPlayerButton() {
   button.setAttribute("aria-expanded", String(dock!.classList.contains("players-open")));
   button.innerHTML = '<i class="fa-solid fa-users" aria-hidden="true"></i>';
   const metrics = ["latency","fps"].map(id => {
-    const source = stats.querySelector("#"+id);
     const line = document.createElement("span");
     const value = document.createElement("span");
+    const text = document.createTextNode("");
+    value.append(text);
     line.append(id === "latency" ? "Lat " : "FPS ", value);
     button.append(line);
-    return {source,line,value};
+    return {id, line, value, text, color: ""};
   });
+  let statsFrame = 0;
   const refresh = () => {
-    for (const {source,line,value} of metrics) {
-      line.hidden = !source || source.hasAttribute("hidden") || (source as HTMLElement).style.display === "none";
-      value.textContent = source?.querySelector(".average")?.textContent ?? "--";
-      const rating = ["good","fair","poor"].find(name => source?.classList.contains(name));
-      value.style.color = rating && source ? getComputedStyle(source).getPropertyValue("--color-rating-"+rating) : "";
+    statsFrame = 0;
+    const samples = metrics.map(({id}) => {
+      const source = stats.querySelector<HTMLElement>("#" + id);
+      const hidden = !source || source.hidden || source.style.display === "none";
+      const text = source?.querySelector(".average")?.textContent ?? "--";
+      const rating = ["good", "fair", "poor"].find(name => source?.classList.contains(name));
+      const color = rating && source ? getComputedStyle(source).getPropertyValue("--color-rating-" + rating) : "";
+      return {hidden, text, color};
+    });
+    for (const [index, metric] of metrics.entries()) {
+      const sample = samples[index]!;
+      if (metric.line.hidden !== sample.hidden) metric.line.hidden = sample.hidden;
+      if (metric.text.data !== sample.text) metric.text.data = sample.text;
+      if (metric.color !== sample.color) {
+        metric.color = sample.color;
+        metric.value.style.color = sample.color;
+      }
     }
   };
   refresh();
-  statsObserver = new MutationObserver(refresh);
+  const statsObserver = new MutationObserver(() => {
+    if (!statsFrame) statsFrame = requestAnimationFrame(refresh);
+  });
   statsObserver.observe(stats,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class","style","hidden"]});
+  stopStats = () => {
+    statsObserver.disconnect();
+    cancelAnimationFrame(statsFrame);
+  };
   stats.closest("#players")!.before(button);
   button.addEventListener("click", () => {
     const open = dock!.classList.toggle("players-open");
@@ -78,8 +101,9 @@ function attachPlayerButton() {
   });
 }
 function closePlayers() {
-  dock?.classList.remove("players-open");
-  dock?.querySelector(".pvt-player-button")?.setAttribute("aria-expanded","false");
+  if (!dock?.classList.contains("players-open")) return;
+  dock.classList.remove("players-open");
+  dock.querySelector(".pvt-player-button")?.setAttribute("aria-expanded","false");
 }
 function outside(event: PointerEvent) {
   if (!dock?.querySelector(".pvt-dock-users")?.contains(event.target as Node)) closePlayers();
@@ -93,21 +117,39 @@ function escape(event: KeyboardEvent) {
 function position() {
   if (!dock) return;
   const full = game.settings!.get(VT,"dockFullWidth");
-  const content = document.querySelector<HTMLElement>("#sidebar-content.expanded");
+  const content = full ? undefined : document.querySelector<HTMLElement>("#sidebar-content.expanded");
   const tab = content?.querySelector<HTMLElement>(".tab.active");
-  const sidebar = (tab?.getClientRects().length ? tab : content)?.getBoundingClientRect();
-  dock.style.right = (full || !sidebar?.width ? 0 : Math.max(0, innerWidth-sidebar.left))+"px";
+  const sidebar = tab?.getClientRects().length ? tab : content ?? undefined;
+  if (sidebar !== observedSidebar) {
+    if (observedSidebar) observer?.unobserve(observedSidebar);
+    observedSidebar = sidebar;
+    sidebarWidth = undefined;
+    if (sidebar) observer?.observe(sidebar);
+  }
+  const bounds = sidebar?.getBoundingClientRect();
+  const right = (bounds?.width ? Math.max(0, innerWidth - bounds.left) : 0) + "px";
+  if (dock.style.right !== right) dock.style.right = right;
   document.body.classList.toggle("pvt-full-dock",full);
-  document.body.style.setProperty("--pvt-dock-height",Math.ceil(dock.getBoundingClientRect().height)+"px");
+  const height = Math.ceil(dock.getBoundingClientRect().height) + "px";
+  if (document.body.style.getPropertyValue("--pvt-dock-height") !== height)
+    document.body.style.setProperty("--pvt-dock-height", height);
+}
+function schedulePosition() {
+  if (!dock || positionFrame) return;
+  positionFrame = requestAnimationFrame(() => {
+    positionFrame = 0;
+    position();
+  });
 }
 function sync() {
   if (!game.settings!.get(VT,"bottomDock")) {
     if (!dock) return;
     removeDockMacros();
-    observer?.disconnect(); observer=undefined;
+    observer?.disconnect(); observer=undefined; observedSidebar=undefined; sidebarWidth=undefined;
+    cancelAnimationFrame(positionFrame); positionFrame=0;
     const bar = dock.querySelector("#pneuma-combat-bar");
     if (bar) document.body.append(bar);
-    statsObserver?.disconnect(); statsObserver=undefined; observedStats=undefined;
+    stopStats?.(); stopStats=undefined; observedStats=undefined;
     for (const [id,slot] of slots) {
       const node=dock.querySelector("#"+id);
       if (node && slot.isConnected) slot.replaceWith(node); else slot.remove();
@@ -117,7 +159,7 @@ function sync() {
     document.body.style.removeProperty("--pvt-dock-height");
     document.removeEventListener("pointerdown",outside);
     document.removeEventListener("keydown",escape);
-    window.removeEventListener("resize",position);
+    window.removeEventListener("resize",schedulePosition);
     Hooks.callAll("pvtBottomDockChanged");
     return;
   }
@@ -126,12 +168,20 @@ function sync() {
     dock.id="pvt-bottom-dock";
     dock.className="themed";
     dock.setAttribute("aria-label","Bottom Dock Bar");
-    dock.innerHTML='<div class="pvt-dock-users"></div><div id="pvt-dock-combat"></div>';
+    dock.innerHTML='<div class="pvt-dock-start"><div class="pvt-dock-users"></div></div><div id="pvt-dock-combat"></div>';
     (document.getElementById("interface") ?? document.body).append(dock);
+    Hooks.callAll("pvtRenderDockButtons",dock.querySelector<HTMLElement>(".pvt-dock-start")!);
     document.addEventListener("pointerdown",outside);
     document.addEventListener("keydown",escape);
-    window.addEventListener("resize",position);
-    observer=new ResizeObserver(position);
+    window.addEventListener("resize",schedulePosition);
+    observer=new ResizeObserver(entries => {
+      for (const {target, contentRect} of entries) {
+        if (target === dock) schedulePosition();
+        if (target !== observedSidebar || contentRect.width === sidebarWidth) continue;
+        sidebarWidth = contentRect.width;
+        schedulePosition();
+      }
+    });
     observer.observe(dock);
     Hooks.callAll("pvtBottomDockChanged");
   }
@@ -142,7 +192,6 @@ function sync() {
   attachPlayerButton();
   placeNative("hotbar",dock);
   const hotbar=dock.querySelector<HTMLElement>("#hotbar");if(hotbar) syncDockMacros(hotbar);
-  document.querySelectorAll<HTMLElement>("#ui-right, #sidebar, #sidebar-content").forEach(part => observer?.observe(part));
   position();
 }
 export function registerBottomDock() {
@@ -183,5 +232,6 @@ export function registerBottomDock() {
     }
     sync();
     for(const hook of ["renderPlayers","renderHotbar","renderSidebar","collapseSidebar","canvasReady","renderSceneControls"] as const) Hooks.on(hook,sync);
+    Hooks.on("changeSidebarTab", schedulePosition);
   });
 }

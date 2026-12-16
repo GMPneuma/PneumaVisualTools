@@ -69,7 +69,7 @@ try {
   const netCards = await page.evaluate(() => {
     const originalSkin = window.values.chatSkin;
     window.values.chatSkin = "compact";
-    const render = (id, ice, sections, visible=true) => {
+    const render = (id, ice, sections, visible=true, header={}) => {
       const card = window.fixture(id, false);
       const content = card.querySelector(".message-content");
       const wrapper = document.createElement("div");
@@ -79,17 +79,20 @@ try {
         section.className = "pneuma-resolution-section pneuma-chat-section pneuma-resolution-"+kind+" pneuma-chat-section-"+kind;
         section.dataset.pneumaSection = kind;
         section.textContent = kind;
+        if (kind==="evade") section.innerHTML='<div class="rollcard-top">Runner Speed</div><div class="dice-total">10</div>';
         wrapper.append(section);
       }
       content.replaceChildren(wrapper);
       window.hooks.renderChatMessageHTML({...window.msg, isContentVisible:visible,
-        flags:{"pneuma-nettools":{space:"netspace",header:{title:"Zap",attackerName:"Callie",defenderName:"Wisp",ice}}}}, card);
+        flags:{"pneuma-nettools":{space:"netspace",header:{title:"Zap",attackerName:"Callie",defenderName:"Wisp",ice,...header}}}}, card);
       return card;
     };
     const opposed = render("net-ice",true,["attack","evade","result"]);
     const action = render("net-action",false,["attack","result"]);
     const watchers = render("net-watchers",false,["attack","evade","evade","result"]);
-    const hidden = render("net-private",true,[],false);
+    const labels={title:"Ambush",action:"Ambush",attackerName:"Kraken",defenderName:"Callie",defenseLabel:"Speed"};
+    const hidden = render("net-private",true,[],false,labels);
+    const ambush=render("net-ambush",true,["attack","evade","result"],true,labels);
     const bounds = (card,kind,index=0) => card.querySelectorAll(".pneuma-chat-section-"+kind)[index].getBoundingClientRect();
     const art = card => card.querySelector(".pneuma-card-heading .pneuma-exchange-weapon-image");
     const attack=bounds(opposed,"attack"), defense=bounds(opposed,"evade"), result=bounds(opposed,"result");
@@ -97,17 +100,20 @@ try {
       ice:art(opposed)?.classList.contains("pvt-net-ice-art"),
       action:art(action)?.classList.contains("pvt-net-circuit-art"),
       label:opposed.querySelector(".pneuma-rail-action")?.textContent,
+      ambush:[".pneuma-exchange-attacker",".pneuma-rail-action",".pneuma-exchange-defender",".pneuma-exchange-weapon"].map(selector=>ambush.querySelector(selector)?.textContent),
+      clean:!ambush.innerText.includes("Runner Speed") && ambush.innerText.includes("10") && !hidden.innerText.includes("Kraken"),
       title:opposed.querySelector(".pneuma-exchange-weapon")?.textContent,
       opposed:attack.width>0 && attack.top===defense.top && attack.right<=defense.left && result.top>=attack.bottom,
       watchers:bounds(watchers,"evade",1).top>=bounds(watchers,"evade").bottom,
       private:hidden.querySelector(".pneuma-card-heading")===null,
       ordinary:!document.querySelector("#roll .pvt-net-circuit-art, #roll .pvt-net-ice-art")
     };
-    [opposed,action,watchers,hidden].forEach(card=>card.remove());
+    [opposed,action,watchers,hidden,ambush].forEach(card=>card.remove());
     window.values.chatSkin = originalSkin;
     return checks;
   });
-  assert.deepEqual(netCards,{ice:true,action:true,label:"NetSpace",title:"Zap",opposed:true,watchers:true,private:true,ordinary:true});
+  assert.deepEqual(netCards,{ice:true,action:true,label:"NetSpace",title:"Zap",opposed:true,watchers:true,private:true,ordinary:true,
+    ambush:["Kraken","Ambush","Callie (Speed)","Ambush"],clean:true});
   // Foundry 13.351 sidebar/tabs/chat/log.hbs and foundry2.css size messages through the chat list.
   await page.addStyleTag({ content: `
     @layer foundryTreatmentFixture {
@@ -752,7 +758,7 @@ try {
   assert.equal(await page.locator('#private-netrunner .message-sender').innerText(),'Unknown Netrunner');
   assert.equal(await page.locator('#private-netrunner .pneuma-rail-action').innerText(),'Jack In');
   assert.equal(await page.locator('#grapple-Grab .pneuma-exchange-defender-image').count(),1);
-  assert.equal(await page.locator('#grapple-Grab .pneuma-rail-arrow').count(),1);
+  assert.match(await page.locator('#grapple-Grab .pneuma-rail-action').evaluate(el=>getComputedStyle(el,'::before').content),/↓/);
   assert.equal(await page.locator('#grapple-Grab .pneuma-exchange-defender').evaluate(el=>el.nextElementSibling.classList.contains('pneuma-exchange-defender-image')),true);
   assert.equal(await page.locator('#grenade-true .pneuma-exchange-defender-image').count(),0,'grenade is not a defending actor');
   await page.evaluate(()=>{
@@ -1076,8 +1082,8 @@ try {
   assert.equal(await page.locator('#private-netrunner .pneuma-heading-net .pneuma-card-title h3').innerText(),'JACK IN');
   assert.equal(await page.locator('#text .pneuma-card-heading .pneuma-chat-portrait').count(),1);
   for(const id of ['text','skill-header','private-netrunner','complete-exchange','release-portrait']) {
-    const order=await page.locator('#'+id+' .pneuma-participant-rail').evaluate(el=>Array.from(el.children).map(child=>['pneuma-chat-portrait','pneuma-chat-identity','pneuma-rail-arrow','pneuma-rail-action','pneuma-exchange-defender','pneuma-exchange-defender-image'].find(cls=>child.classList.contains(cls))));
-    const expected=id==='text'?['pneuma-chat-portrait','pneuma-chat-identity']:['pneuma-chat-portrait','pneuma-chat-identity','pneuma-rail-arrow','pneuma-rail-action'];
+    const order=await page.locator('#'+id+' .pneuma-participant-rail').evaluate(el=>Array.from(el.children).map(child=>['pneuma-chat-portrait','pneuma-chat-identity','pneuma-rail-action','pneuma-exchange-defender','pneuma-exchange-defender-image'].find(cls=>child.classList.contains(cls))));
+    const expected=id==='text'?['pneuma-chat-portrait','pneuma-chat-identity']:['pneuma-chat-portrait','pneuma-chat-identity','pneuma-rail-action'];
     if(['complete-exchange','release-portrait','private-netrunner'].includes(id)) expected.push('pneuma-exchange-defender','pneuma-exchange-defender-image');
     assert.deepEqual(order,expected,id+' rail order');
     assert.equal(await page.locator('#'+id+' .pneuma-action-header').count(),id==='text'?0:1);

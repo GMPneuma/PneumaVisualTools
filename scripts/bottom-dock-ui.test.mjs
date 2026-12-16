@@ -8,7 +8,7 @@ try {
   const errors=[]; page.on("pageerror",e=>errors.push(e.message));
   await page.setContent('<div id="interface"><div id="ui-left"><div id="players"><ol id="players-inactive" class="players-list"><li>Offline</li></ol><div id="players-active"><ol class="players-list"><li>Player</li></ol><div id="performance-stats"><div id="latency"><label>Latency</label><span class="average">24ms</span></div><div id="fps"><label>FPS</label><span class="average">60</span></div><button id="players-expand"></button></div></div></div></div><div id="ui-right" style="position:fixed;right:0;width:640px;display:flex;justify-content:flex-end"><div id="ui-right-column-1"></div><aside id="sidebar"><nav id="sidebar-tabs"></nav><div id="sidebar-content" class="expanded" style="width:252px"><div class="tab active" style="width:240px;margin-left:auto"></div></div></aside></div><div id="ui-middle"><aside id="hotbar" class="faded-ui min"><div id="hotbar-controls-left"><button data-action="mute"></button><button data-action="menu"></button></div><menu id="action-bar"><li class="slot"><span class="key">1</span></li></menu><div id="hotbar-controls-right"><nav id="hotbar-page-controls" class="flexcol"><button class="plain hotbar-page-control page-next icon"></button><span class="hotbar-page-number">1</span><button class="plain hotbar-page-control page-prev icon"></button></nav><div class="flexcol"><button data-action="lock"></button><button data-action="clear"></button></div></div></aside></div></div>');
   if (process.env.PNEUMA_NATIVE_CSS) await page.addStyleTag({path:process.env.PNEUMA_NATIVE_CSS});
-  await page.addStyleTag({content:"#hotbar .slot {width:var(--hotbar-size);height:var(--hotbar-size)}"});
+  await page.addStyleTag({content:"#action-bar.flexrow {display:flex;list-style:none} #hotbar .slot {width:var(--hotbar-size);height:var(--hotbar-size)}"});
   await page.addStyleTag({content:await readFile("dist/pneuma-visualtools.css","utf8")});
   await page.evaluate(combat=>{
    const registry=new Map(),values=new Map(),hooks=new Map();
@@ -35,21 +35,79 @@ try {
   assert.equal(await page.locator("#latency").isVisible(),false);
   assert.equal(await page.locator("#players-active li").isVisible(),false);
   assert.match(await dock.locator(".pvt-player-button").textContent(),/Lat 24msFPS 60/);
+  const metrics = await page.evaluate(async () => {
+    const button = document.querySelector(".pvt-player-button");
+    const fps = document.querySelector("#fps .average");
+    const displayed = button.lastElementChild.lastElementChild.firstChild;
+    const frames = async () => {
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    };
+    let mutations = 0;
+    const observer = new MutationObserver(records => mutations += records.length);
+    observer.observe(button,{subtree:true, childList:true, attributes:true, characterData:true});
+    for (let i = 0; i < 5; i++) fps.textContent = "60";
+    await frames();
+    const unchanged = mutations;
+    fps.textContent = "54";
+    fps.textContent = "55";
+    await frames();
+    observer.disconnect();
+    return {unchanged, mutations, text:displayed.data, sameNode:displayed === button.lastElementChild.lastElementChild.firstChild};
+  });
+  assert.deepEqual(metrics,{unchanged:0, mutations:1, text:"55", sameNode:true});
   await page.evaluate(()=>{
     const actions=document.querySelector("#action-bar");
     actions.classList.add("flexrow");
     for(let n=2;n<=10;n++) actions.append(actions.firstElementChild.cloneNode(true));
   });
   const checkRight=async()=>{
+    await page.waitForFunction(()=>{
+      const dock=document.querySelector("#pvt-bottom-dock").getBoundingClientRect();
+      const sidebar=document.querySelector("#sidebar-content.expanded .tab.active")?.getBoundingClientRect();
+      const full=document.body.classList.contains("pvt-full-dock");
+      return dock.right === (full || !sidebar ? innerWidth : sidebar.left);
+    });
     const edges=await dock.evaluate(d=>{
       const rect=d.getBoundingClientRect(), full=document.body.classList.contains("pvt-full-dock");
       return [rect.left,innerHeight-rect.bottom,(full?innerWidth:document.querySelector("#sidebar-content.expanded .tab.active")?.getBoundingClientRect().left??innerWidth)-rect.right];
     });
     assert.deepEqual(edges,[0,0,0]);
     const gap=await dock.evaluate(d=>d.getBoundingClientRect().right-d.querySelector("#hotbar").getBoundingClientRect().right);
-    assert.ok(Math.abs(gap-5)<1,"Macro bar aligns to dock padding: "+gap);
+    assert.ok(Math.abs(gap-5)<=1,"Macro bar aligns to dock padding: "+gap);
   };
   await checkRight();
+  const sidebarWork = await page.evaluate(async () => {
+    const dock = document.querySelector("#pvt-bottom-dock");
+    const tab = document.querySelector("#sidebar-content .tab.active");
+    const frames = async () => {
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    };
+    const setting = game.settings.get("pneuma-visualtools", "dockFullWidth");
+    await frames();
+    const measure = dock.getBoundingClientRect.bind(dock);
+    let reads = 0;
+    dock.getBoundingClientRect = () => { reads++; return measure(); };
+    await game.settings.set("pneuma-visualtools", "dockFullWidth", false);
+    await frames();
+    reads = 0;
+    tab.style.height = "120px";
+    await frames();
+    const heightOnly = reads;
+    tab.style.width = "223px";
+    await frames();
+    const tracksWidth = reads > heightOnly && measure().right === tab.getBoundingClientRect().left;
+    await game.settings.set("pneuma-visualtools", "dockFullWidth", true);
+    await frames();
+    reads = 0;
+    tab.style.removeProperty("height");
+    tab.style.width = "240px";
+    await frames();
+    const fullWidth = reads;
+    delete dock.getBoundingClientRect;
+    await game.settings.set("pneuma-visualtools", "dockFullWidth", setting);
+    return {heightOnly, tracksWidth, fullWidth};
+  });
+  assert.deepEqual(sidebarWork,{heightOnly:0, tracksWidth:true, fullWidth:0});
   if(combat) await page.evaluate(()=>{
     const bar=document.createElement("nav");bar.id="pneuma-combat-bar";bar.style.display="flex";
     bar.innerHTML='<ol style="display:flex;min-width:0;overflow:auto;margin:0;padding:0"><li style="flex:0 0 2400px">Roster</li></ol><header style="width:24px">R1</header>';
@@ -200,6 +258,21 @@ try {
   await page.evaluate(()=>{const old=document.querySelector("#players");old.replaceWith(old.cloneNode(true));return Hooks.callAll("renderPlayers")});
   await page.evaluate(()=>game.settings.set("pneuma-visualtools","bottomDock",false));
   assert.equal(await dock.count(),0);assert.equal(await page.locator("#ui-left > #players").count(),1);assert.equal(await page.locator("#ui-middle > #hotbar").count(),1);
+  await page.evaluate(async()=>{
+    Hooks.on("pvtRenderDockButtons",host=>{
+      const button=document.createElement("button");
+      button.className="ui-control";
+      button.title="Soundboard";
+      host.append(button);
+    });
+    await game.settings.set("pneuma-visualtools","bottomDock",true);
+    await Hooks.callAll("renderPlayers");
+  });
+  const sound=await dock.locator('[title="Soundboard"]').boundingBox();
+  const playerBox=await dock.locator('.pvt-player-button').boundingBox();
+  assert.equal(sound.x,playerBox.x+playerBox.width+6);
+  assert.equal(sound.height,playerBox.height);
+  await page.evaluate(()=>game.settings.set("pneuma-visualtools","bottomDock",false));
   assert.deepEqual(errors,[]);await page.close();
  }
  console.log("Bottom dock browser checks passed with and without Combat Tools.");

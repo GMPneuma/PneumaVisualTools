@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.2 - 2026-12-16
+
+- Reduce Bottom Dock Bar layout work. FPS and latency update in place, inset mode follows the active sidebar tab’s width, and full-width mode sizes independently.
+- Add support for a GM Soundboard button beside Players when using an updated Scene Tools build.
+- Show the NET action and defense check in NetSpace chat card headers when available. Condense duplicate roll headings.
+- Clarify selected controls in Pneuma Light, Dark, and Hub windows, including NET Catalog tabs and rows.
+- Apply palette styling to Black ICE sheets, including window frames, hover effects, button outlines, and input focus rings.
+- Keep Theatre Inserts controls in Foundry’s native actor sheet menu so their actions work.
+
 ## 2.0.1 - 2026-12-10
 
 - Add optional Simplified Token Properties, Shift-double-click access for editable tokens, and actor sheet actions in the title bar.

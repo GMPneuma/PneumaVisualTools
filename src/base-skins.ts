@@ -18,12 +18,17 @@ export const BASE_SURFACES = {
   'pneuma-dark':{window:'#222222',panel:'#2b2b2b',input:'#363636',row:'#303030',text:'#e8e8e8',muted:'#b8b8b8',border:'#686868',accent:'#909090',header:'#181818',highlight:'#eeeeee'},
   'pneuma-hub':{window:'#0c141a',panel:'#101e26',input:'#16313d',row:'#152a33',text:'#e5eff1',muted:'#a1b6c0',border:'#548792',accent:'#55dce7',header:'#101c23',highlight:'#f1ce72'},
 } as const;
+const WINDOW_SELECTION = {
+  'pneuma-dark':{fill:'#9a8a7e',mark:'#6f2700'},
+  'pneuma-light':{fill:'#594d42',mark:'#ffb573'},
+  'pneuma-hub':{fill:'#1b2932',mark:BASE_SURFACES['pneuma-hub'].highlight},
+} as const;
 function baseRows(base:BaseSkin):{odd:string;even:string} {
   const n=BASE_SURFACES[base];
   return base==='pneuma-dark'?{odd:'#242424',even:'#3c3c3c'}:{odd:n.row,even:n.panel};
 }
 export function baseVariables(base:BaseSkin, colors?:{background:string;field:string;text:string;border:string;accent:string}):Record<string,string> {
-  if(base.startsWith('default-')) return {};
+  if(base==='default-dark'||base==='default-light') return {};
   const n={...BASE_SURFACES[base],...(colors?{window:colors.background,panel:colors.background,input:colors.field,row:colors.field,text:colors.text,muted:colors.text,border:colors.border,accent:colors.accent,header:colors.accent,highlight:onColor(colors.accent)}:{})}, v:Record<string,string>={};
   for(const [key,value] of Object.entries(n)) v['--pvt-base-'+key]=value;
   const groups:[string,string[]][]=[
@@ -51,6 +56,10 @@ export function baseVariables(base:BaseSkin, colors?:{background:string;field:st
   v['--cpr-text-chat-success']=base==='pneuma-light'?'#287a35':base==='pneuma-hub'?'#20ee79':'#64d98b';
   v['--cpr-text-chat-failure']=base==='pneuma-light'?'#b71924':base==='pneuma-hub'?'#ff354d':'#ff5b6f';
   v['--pvt-base-on-accent']=onColor(n.accent);
+  if(!colors) {
+    v['--pvt-window-selection-fill']=WINDOW_SELECTION[base].fill;
+    v['--pvt-window-selection-mark']=WINDOW_SELECTION[base].mark;
+  }
   if(base==='pneuma-hub') {
     v['--pvt-base-button']='#16313d';
     v['--pvt-base-button-ink']='#b5f5f7';
