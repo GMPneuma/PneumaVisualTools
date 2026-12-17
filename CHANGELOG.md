@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 - 2026-12-16
+
+- Verify every file in the Foundry v13 release ZIP against the built module files.
+
 ## 2.0.2 - 2026-12-16
 
 - Reduce Bottom Dock Bar layout work. FPS and latency update in place, inset mode follows the active sidebar tab’s width, and full-width mode sizes independently.
