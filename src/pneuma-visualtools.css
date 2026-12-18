@@ -54,17 +54,32 @@ fieldset[data-pvt-settings-master] legend {
 .form-group.pvt-setting-disabled { opacity: .45; }
 
 /* Compact GM flash-light profiles. */
-#pneuma-weapon-light-settings .pvt-light-profiles fieldset { margin:0 0 6px; padding:4px 8px 6px; }
-#pneuma-weapon-light-settings .pvt-flash-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:4px; align-items:center; }
+.pvt-light-settings {
+  display:flex; flex-direction:column; flex:1; min-height:0; gap:8px;
+  container:pvt-light-settings / inline-size;
+}
+.pvt-light-settings .form-group { row-gap:0; }
+.pvt-light-profiles {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+  align-content:start; flex:1; min-height:0; overflow:auto;
+}
+@container pvt-light-settings (width < 620px) {
+  .pvt-light-profiles { grid-template-columns:minmax(0,1fr); }
+}
+#pneuma-weapon-light-settings .pvt-light-profiles fieldset { min-width:0; margin:0; padding:6px 10px 10px; gap:8px; }
+#pneuma-weapon-light-settings .pvt-flash-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:center; }
+#pneuma-weapon-light-settings .pvt-flash-appearance { grid-template-columns:64px 1fr; }
 #pneuma-weapon-light-settings .pvt-flash-control { display:flex; align-items:center; gap:6px; min-width:0; }
+#pneuma-weapon-light-settings .pvt-flash-appearance .pvt-flash-control { flex-wrap:wrap; row-gap:2px; }
 #pneuma-weapon-light-settings .pvt-flash-control label { flex:0 0 auto; white-space:nowrap; }
+#pneuma-weapon-light-settings .pvt-flash-appearance label { flex-basis:100%; }
 #pneuma-weapon-light-settings .pvt-flash-control input { min-width:0; margin:0; }
-#pneuma-weapon-light-settings .pvt-flash-control input[type=color] { width:44px; height:26px; flex:0 0 44px; padding:0; }
+#pneuma-weapon-light-settings .pvt-flash-control input[type=color] { width:100%; height:26px; padding:0; }
 #pneuma-weapon-light-settings .pvt-flash-control input[type=range],
 #pneuma-weapon-light-settings .pvt-flash-control input[type=number] { width:0; flex:1; }
-#pneuma-weapon-light-settings .pvt-flash-control .range-value { flex:0 0 28px; text-align:right; }
-#pneuma-weapon-light-settings .pvt-flash-vision { display:flex; align-items:center; gap:5px; font-weight:normal; }
-#pneuma-weapon-light-settings .pvt-flash-vision input { margin:0; }
+#pneuma-weapon-light-settings .pvt-flash-control .range-value { flex:0 0 4ch; text-align:right; }
+.pvt-match-area { display:flex; align-items:center; gap:6px; }
+.pvt-match-area input { margin:0; }
 
 /* Native search hides rows; omit their empty group headings as well. */
 
@@ -84,7 +99,7 @@ fieldset[data-pvt-settings-master] legend {
 
 #pvt-bottom-dock {
   position: fixed; z-index: var(--z-index-app, 30); inset: auto 0 0;
-  display: grid; grid-template-columns: auto 0 minmax(0, 1fr);
+  display: grid; grid-template-columns: auto 0 minmax(0, 1fr) auto;
   align-items: center; gap: 6px; padding: 4px; box-sizing: border-box;
   color: var(--control-icon-color, var(--color-text-primary));
   background: var(--pvt-ui-bg, var(--control-bg-color, var(--color-cool-5-75)));
@@ -92,7 +107,7 @@ fieldset[data-pvt-settings-master] legend {
   border-radius: 0;
 }
 #pvt-bottom-dock:has(#pvt-dock-combat > :not([hidden])) {
-  grid-template-columns: auto minmax(min(28%, 12rem), 1fr) minmax(0, max-content);
+  grid-template-columns: auto minmax(min(28%, 12rem), 1fr) minmax(0, max-content) auto;
 }
 #pvt-bottom-dock .pvt-dock-start {
   display: flex; align-items: center; gap: 6px;
@@ -105,7 +120,12 @@ fieldset[data-pvt-settings-master] legend {
 #pvt-bottom-dock #players { position: absolute; bottom: calc(100% + var(--roster-gap)); left: 0; margin: 0; width: max-content; }
 #pvt-bottom-dock:not(.players-open) #players { display: none; }
 #pvt-bottom-dock.players-open #players-active .players-list { display: flex; }
-#pvt-bottom-dock :is(.pvt-dock-users > .pvt-player-button, .pvt-dock-start > button.ui-control) {
+#pvt-bottom-dock .pvt-dock-actions {
+  grid-area: 1 / 4; display: flex; flex-direction: column; gap: 4px;
+  --player-size: clamp(26px, calc((var(--pvt-macro-size) - 4px) / 2), 34px);
+}
+#pvt-bottom-dock .pvt-dock-start > button.ui-control[hidden] { display: none; }
+#pvt-bottom-dock :is(.pvt-dock-users > .pvt-player-button, .pvt-dock-start > button.ui-control, .pvt-dock-actions > button.ui-control) {
   display: flex; flex-flow: column; justify-content: center; align-items: center;
   width: var(--player-size); height: var(--player-size); box-sizing: border-box;
   padding: 2px; gap: 1px; font: inherit;
@@ -113,14 +133,14 @@ fieldset[data-pvt-settings-master] legend {
   color: var(--control-icon-color, var(--color-text-primary));
   border: 1px solid var(--control-border-color, var(--color-cool-4));
 }
-#pvt-bottom-dock :is(.pvt-dock-users > .pvt-player-button, .pvt-dock-start > button.ui-control):is(:hover,:focus-visible) {
+#pvt-bottom-dock :is(.pvt-dock-users > .pvt-player-button, .pvt-dock-start > button.ui-control, .pvt-dock-actions > button.ui-control):is(:hover,:focus-visible) {
   background-color: var(--control-hover-bg-color, var(--pvt-ui-hover));
   color: var(--control-hover-icon-color, var(--pvt-ui-ink));
   border-color: var(--pvt-classic-accent, var(--pvt-ui-accent-border, var(--control-hover-border-color)));
   box-shadow: var(--pvt-canvas-glow, none);
 }
 #pvt-bottom-dock .pvt-dock-start > button.ui-control i { margin: 0; font-size: 20px; }
-#pvt-bottom-dock .pvt-player-button i { margin: 0; font-size: 14px; }
+#pvt-bottom-dock :is(.pvt-player-button,.pvt-dock-actions) i { margin: 0; font-size: 14px; }
 #pvt-bottom-dock .pvt-player-button > span { white-space: nowrap; font: 10px/1.1 var(--font-monospace, monospace); }
 #pvt-dock-combat, #pvt-dock-combat > #pneuma-combat-bar { min-width: 0; max-width: 100%; }
 #pvt-dock-combat > #pneuma-combat-bar { width: 100%; box-sizing: border-box; }
@@ -151,6 +171,15 @@ fieldset[data-pvt-settings-master] legend {
   box-shadow: var(--pvt-canvas-glow, none);
 }
 body.pvt-full-dock #ui-right { height: calc((100% - var(--pvt-dock-height)) / var(--ui-scale, 1)); }
+/* Inset docks only cross the compact chat column. Full-width docks already shorten #ui-right. */
+body:not(.pvt-full-dock) #ui-right-column-1 > #chat-notifications {
+  margin-bottom: calc(var(--pvt-dock-height, 0px) / var(--ui-scale, 1));
+}
+body.pvt-hide-notification-input #chat-notifications > #chat-message { display: none; }
+body.pvt-hide-notification-input #chat-notifications { grid-template-rows: minmax(0, 1fr); }
+body.pvt-long-notifications #chat-notifications:has(> .overflow > .chat-log:not([hidden]) > .message:not([hidden])) {
+  opacity: 1;
+}
 #pvt-dock-options .form-group { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-bottom: .75rem; }
 #pvt-dock-options footer { display: flex; justify-content: end; }
 

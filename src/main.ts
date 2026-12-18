@@ -21,12 +21,15 @@ import {registerEffectsPreview} from './effects-preview.js';
 import {registerWeaponEffects} from './weapon-effects.js';
 import { registerTokenProperties } from './token-properties.js';
 import { registerSheetShortcuts } from './sheet-shortcuts.js';
+import { registerChatNotifications } from './chat-notifications.js';
 const MODULE_ID = "pneuma-visualtools";
 
 Hooks.once("init", () => {
   registerThemeCustomizer();
   registerFoundryThemeShortcut();
   registerVisualSettings();
+  registerSheetShortcuts();
+  registerChatNotifications();
   registerTokenProperties();
   registerQuickStyles();
   registerBottomDock();
@@ -57,5 +60,3 @@ Hooks.once("init", () => {
   if (RELEASE_FEATURES.weaponEffects) registerWeaponEffects();
   console.info(MODULE_ID + " | Initialized");
 });
-
-Hooks.once('ready', registerSheetShortcuts);

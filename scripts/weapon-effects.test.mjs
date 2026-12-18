@@ -23,7 +23,7 @@ try{
  await page.setContent('<button id="unlock">Unlock audio</button><canvas id="table" width="1000" height="650"></canvas><style>body{margin:0;background:#101e26}#table{position:absolute;inset:0;pointer-events:none}button{position:relative;z-index:100}</style>');
  await page.evaluate(()=>{
   window.hooks={};window.Hooks={on:(name,fn)=>{(hooks[name]??=[]).push(fn)},once:(name,fn)=>{(hooks[name]??=[]).push(fn)}};
-  window.foundry={applications:{api:{ApplicationV2:class {},HandlebarsApplicationMixin:base=>base}}};window.settings={};window.values={};window.game={settings:{registerMenu(){},register:(_m,key,config)=>{settings[key]=config;values[key]=config.default},get:(_m,key)=>values[key]},user:{isGM:true},messages:[],modules:new Map([['pneuma-combattools',{active:true}]])};
+  window.foundry={applications:{api:{ApplicationV2:class {_attachPartListeners(){} async close(){this.closed=true;}},HandlebarsApplicationMixin:base=>base}}};window.settings={};window.menus={};window.values={};window.game={settings:{registerMenu:(_m,key,data)=>menus[key]=data,register:(_m,key,config)=>{settings[key]=config;values[key]=config.default},get:(_m,key)=>values[key]},user:{isGM:true},messages:[],modules:new Map([['pneuma-combattools',{active:true}]])};
   window.changePreference=(key,value)=>{values[key]=value;settings[key].onChange(value)};
   const actor={isOwner:false,testUserPermission:()=>true,items:new Map()};
   window.source={document:{uuid:'Scene.s.Token.a',parent:{id:'s'}},center:{x:160,y:350},w:60,h:60,isVisible:true,actor};
@@ -38,8 +38,34 @@ try{
    game.messages.push(historical);
   }
  });
- const parts=await Promise.all(['weapon-effect-player','weapon-effect-events','weapon-light-config','weapon-light-settings','weapon-light','weapon-effects'].map(async file=>(await readFile(new URL('../dist/'+file+'.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')));
+ const parts=await Promise.all(['weapon-effect-player','weapon-effect-events','weapon-light-config','weapon-light-settings','weapon-effect-settings','weapon-light','weapon-effects'].map(async file=>(await readFile(new URL('../dist/'+file+'.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')));
  await page.addScriptTag({content:parts.join('\n')+'\nwindow.playEffect=playWeaponEffect;window.allWeapons=weaponProfiles;window.stopAudio=stopWeaponAudio;window.activeSounds=()=>nodes.size;registerWeaponEffects();'});
+ const effectTemplate=await readFile(new URL('../dist/weapon-effect-settings.hbs',import.meta.url),'utf8');
+ const preferences=await page.evaluate(async template=>{
+  const Form=menus.weaponEffectMenu.type;
+  const app=new Form(),root=document.createElement('div');
+  const defaults=await app._prepareContext();
+  root.innerHTML=template.replace('{{checked weaponSounds}}','checked');
+  app._attachPartListeners('content',root,{});
+  const sound=root.querySelector('[name="weaponSounds"]');
+  sound.click();
+  sound.dispatchEvent(new Event('change'));
+  const volumeInert=root.querySelector('[data-volume]').inert;
+  const writes=[];
+  game.settings.set=async(_m,key,value)=>{writes.push(key);values[key]=value;};
+  const submit=object=>Form.DEFAULT_OPTIONS.form.handler.call(app,null,root,{object});
+  await submit({weaponIntensity:'65',weaponSounds:sound.checked,weaponVolume:'34'});
+  const reopened=await new Form()._prepareContext();
+  await submit(reopened);
+  delete game.settings.set;
+  Object.assign(values,defaults);
+  return {reopened,volumeInert,closed:app.closed,writes:writes.sort(),restricted:menus.weaponEffectMenu.restricted,
+   visible:Object.keys(settings).filter(key=>settings[key].config).sort(),
+   fields:Array.from(root.querySelectorAll('[name]'),el=>el.getAttribute('name'))};
+ },effectTemplate);
+ assert.deepEqual(preferences,{reopened:{weaponIntensity:65,weaponSounds:false,weaponVolume:34},volumeInert:true,
+  closed:true,writes:['weaponIntensity','weaponSounds','weaponVolume'],restricted:false,visible:['weaponAnimations','weaponLighting'],
+  fields:['weaponIntensity','weaponSounds','weaponVolume']});
  const startupPlayback=await page.evaluate(()=>{
   foundry.utils={getProperty:(object,path)=>path.split('.').reduce((value,key)=>value?.[key],object)};
   const area={id:'startup-area',visible:true,isContentVisible:true,flags:{'pneuma-combattools':{rollsRevealed:true,aoe:{
@@ -214,8 +240,9 @@ try{
  await page.evaluate(()=>{game.user.isGM=true;target.document.hidden=false;for(const weapon of Object.keys(window.allWeapons))playEffect({weapon,hit:true,visuals:true,sound:true,volume:.2,intensity:.7,positions:()=>({source:{x:160,y:350},target:{x:750,y:250}})});});
  assert.equal(await page.locator('.pneuma-weapon-effects').count(),21);
  await page.waitForFunction(()=>document.querySelectorAll('.pneuma-weapon-effects').length===0);
- await page.evaluate(()=>{values.weaponAnimations=false;msg.id='sound-only';hooks.createChatMessage.forEach(fn=>fn(msg));});
- assert.equal(await page.locator('.pneuma-weapon-effects').count(),0,'sound independent of visuals');
+ await page.evaluate(()=>{changePreference('weaponAnimations',false);values.weaponSounds=true;msg.id='master-off';hooks.createChatMessage.forEach(fn=>fn(msg));});
+ assert.equal(await page.locator('.pneuma-weapon-effects').count(),0,'master switch suppresses playback');
+ assert.equal(await page.evaluate(()=>activeSounds()),0,'master switch also mutes sounds when the stored sound preference is enabled');
  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>playEffect({weapon:'quickhack',hit:false,visuals:true,sound:false,volume:.2,intensity:.7,positions:()=>({source:{x:750,y:250},target:{x:160,y:350}})}));
  await page.waitForFunction(()=>document.querySelectorAll('.pneuma-weapon-effects').length===0);
 

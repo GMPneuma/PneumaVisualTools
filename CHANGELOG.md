@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.4 - 2026-12-18
+
+- Add per-user chat notification controls and optional actor sheet title bar buttons under **UI Tweaks**. Keep compact chat above the bottom dock.
+- Split **Attack Visuals** into Attack Effect and Attack Lighting. Configure local animation and audio together, and edit GM lighting in a compact two-column window.
+- Stack Close all windows and DockBar Settings at the right end of the dock. Confirmation defaults on. GMs can hide the Scene Tools Soundboard button.
+
 ## 2.0.3 - 2026-12-16
 
 - Verify every file in the Foundry v13 release ZIP against the built module files.

@@ -4,7 +4,7 @@
 
 - In **Bottom Dock Bar Options**, select **Match native macro buttons (60 px)** under Combat portrait size to use 60 px Combat Bar portraits with the updated v13 Combat Tools module.
 
-- **Simplified Token Properties** in Tweaks is a per-user opt-in setting. It gives Identity side by side name display and disposition choices and collapses secondary sections across all five tabs on placed and prototype tokens. Shift + double-click opens a placed token's properties when the user can edit it. Actor sheets show their available menu actions in the title bar. Sheets with Theatre Inserts actions use Foundry's native header menu.
+- **Simplified Token Properties** in UI Tweaks is a per-user opt-in setting. It gives Identity side by side name display and disposition choices and collapses secondary sections across all five tabs on placed and prototype tokens. Shift + double-click opens a placed token's properties when the user can edit it. Actor sheets show their available menu actions in the title bar. Sheets with Theatre Inserts actions use Foundry's native header menu.
 
 - **Cyberpunk Light / Minimal** and **Cyberpunk Dark / Minimal** use the existing Minimal chat layout and the matching palette from the installed RED system independently of the global mode.
 - **Quick Styles** in the Crew Tools HUD’s User Settings menu or in Visual Tools settings changes the RED palette, windows, canvas controls, sidebar, chat cards, and Cyberpunk RED light/dark mode for the current user.
@@ -13,10 +13,13 @@
 
 - Visual Tools’ per-client Bottom Dock Bar groups the native player list and macro bar with optional Combat Tools portraits. The canvas-themed dock sits flush against the screen edges up to the sidebar, or spans the screen in full-width mode. Macro controls align right and dock buttons highlight on hover or keyboard focus. The square Players button shows native latency and FPS and opens the roster, and Options provides independent sizes and full-width mode. Existing Combat Tools Bottom-Docked clients migrate on first load.
 - Bottom Dock telemetry updates in place when the displayed values change. Inset mode follows the active sidebar tab's width. Full-width mode sizes independently of the sidebar.
+- The far right of the Bottom Dock Bar stacks **Close all windows** above the **DockBar Settings** gear. **Confirm before closing all windows** defaults on for each user. The action requests normal closure of open popups and respects each window's own prompts. Embedded panels and the Escape key behavior are unchanged.
+
+- The compact chat column beside the sidebar sits above the Bottom Dock Bar at the current UI scale. The inset dock leaves the main sidebar at its normal height.
 
 - The v13 settings page uses section headings between native Foundry form rows. Search hides empty headings and the standard Save footer stays outside the scrolling category.
 
-- **Tweaks → Open sidebar on browser load** is a per-user, opt-in setting. Chat composer buttons use Foundry’s native icon font in all chat skins.
+- **UI Tweaks → Open sidebar on browser load** is a per-user, opt-in setting. Chat composer buttons use Foundry’s native icon font in all chat skins.
 
 - Skinned dice faces are display-only. Use the roll total to inspect the breakdown.
 
@@ -30,7 +33,7 @@
 - NetSpace chat cards use the combat participant rail and roll, result, damage and application layout. The header carries circuit artwork for NET actions and crystal artwork for Black ICE exchanges. Saved NETTools chat metadata selects the decoration across scenes and chat skins. Older marked NET cards use the circuit artwork.
 - On Foundry v13, chat cards and dice use `renderChatMessageHTML`. Switching between enabled skins restyles mounted cards in place. Switching Off or back on rebuilds sidebar and popout history with `ChatMessage.renderHTML`, preserving the composer and scroll position.
 
-- The Bottom Dock Bar calls `pvtRenderDockButtons` with the container beside Players when the dock is created. Scene Tools uses it for the GM Soundboard menu.
+- The Bottom Dock Bar calls `pvtRenderDockButtons` with the container beside Players when the dock is created. GMs with Scene Tools active can toggle **Show Scene Tools Soundboard** in DockBar Settings. It defaults on per user. Turning it off closes the dock popover and hides its button. Other Soundboard launchers remain available.
 
 - The visual skinning, chat dice and attack flash lighting windows place Save and Apply controls in the bottom-right footer.
 
@@ -67,7 +70,11 @@ Released scope is recorded in CHANGELOG.md. All 40 local test scripts pass, incl
 
 Removed the obsolete prerendered fire video/poster, video preview, offline generator and comparison benchmark. Current fire rendering remains procedural through `fire-overlay.ts` / `fire-procedural.ts`, with previews available in the module. Removed the obsolete local 0.1.0 ZIP. Updated README, backlog and effect statuses to match the current source; live verification remains pending. Dated notes labeled unreleased describe their state at that time, not the current release status.
 
-The Tweaks settings group contains sidebar startup and Escape handling. Effects groups the independent screen and token toggles with the preview menu.
+**UI Tweaks** contains per-user sidebar startup, Escape handling, simplified token properties and actor sheet title bar buttons. Title bar buttons default on. Turning them off restores the original menu on open sheets. Sheets with Theatre Inserts controls always keep their menu.
+
+In chat notification mode, users can hide the message field while retaining the dice controls. The field defaults to visible. The newest cards can be limited to a specified count (0 by default for unlimited). Cards last 5 seconds by default, adjustable from 0 to 120 seconds. At 0 they stay until dismissed or displaced by the limit. These preferences leave the full chat log and popouts intact.
+
+Effects groups the independent screen and token toggles with the preview menu.
 
 ## Visual skinning: base and colorization
 
@@ -285,7 +292,11 @@ Settings group boxes (2026-10-07, unreleased): native settings groups use border
 
 Pneuma Cyan correction (2026-10-07, unreleased): preset seed is RGB 100/169/182 (#64a9b6).
 
-Attack settings grouping (2026-10-07, unreleased): Attack Sounds and Volume share the Attack Visuals group box. Visual intensity follows the visual switch; volume follows the independent sound switch.
+**Attack Visuals** pairs each switch with a settings button. **Attack Effect** controls local animation and sound. **Configure effects** opens visual intensity, Play attack sounds and volume. **Attack Lighting** and **Configure lighting** manage world lighting for the GM. Existing user and world values are retained.
+
+The Attack Effect window places sliders below their labels, keeps the sound checkbox beside its label and gives each hint a full line.
+
+Attack Lighting shows Gunfire and Shotgun above Grenade and Rocket in a two-column grid. Narrow windows use one column. Each intensity slider sits below its label. Hover over Match target area for the radius calculation.
 
 Changing attack sound leaves active animations running. Visual intensity adjusts their opacity in place. Disabling animations restores the native area markers. Enabling animations restores eligible pending area effects.
 
@@ -355,7 +366,7 @@ Smash confetti direction/token density (2026-10-09, unreleased): screen confetti
 
 Smash confetti quantity (2026-10-09, unreleased): triple each screen burst from 12 to 36 pieces per side (72 total). Top-to-bottom motion, occasional timing and token smileys-only behavior unchanged. Build and Smash regression passed.
 
-Combat sound enhancement (2026-10-09, unreleased): all 15 attack animation profiles retain launch/swing and outcome audio. Firearms now use distinct cached report envelopes with stronger low-frequency bodies, layered reflections and subtle pitch variation. Explosions add longer bass/rumble tails and debris; melee adds timed swings, heavier contacts and blade resonance; quickhacks add a descending electronic launch layer. Rubber, expansive and smart ammunition have extra impact cues. Existing Attack Sounds and Volume settings remain independent of visuals. No downloaded audio assets. docs/combat-sound-preview.html previews the built runtime locally; regenerate after building with node scripts/combat-sound-preview.mjs. Offline browser audio rendering verifies every hit/miss profile, ammo, burst modes, tails, mute, cancellation and source cleanup; combat integration fixtures pass. Sound quality listening review and live Foundry/multiplayer verification remain pending.
+Combat sound enhancement (2026-10-09, unreleased): all 15 attack animation profiles retain launch/swing and outcome audio. Firearms now use distinct cached report envelopes with stronger low-frequency bodies, layered reflections and subtle pitch variation. Explosions add longer bass/rumble tails and debris; melee adds timed swings, heavier contacts and blade resonance; quickhacks add a descending electronic launch layer. Rubber, expansive and smart ammunition have extra impact cues. No downloaded audio assets. docs/combat-sound-preview.html previews the built runtime locally; regenerate after building with node scripts/combat-sound-preview.mjs. Offline browser audio rendering verifies every hit/miss profile, ammo, burst modes, tails, mute, cancellation and source cleanup; combat integration fixtures pass. Sound quality listening review and live Foundry/multiplayer verification remain pending.
 
 Smash confetti spread (2026-10-09, unreleased): each side burst fans out from its top center during the first tenth of the animation, covering roughly 90% of the smiley rail before drifting downward through the full height. Existing burst count, cadence, reduced-motion behavior and cleanup are preserved. Build and Smash motion/coverage/cleanup checks passed; live Foundry visual review pending.
 
@@ -471,7 +482,7 @@ Build, two isolated client fixtures with delayed delivery/drawing, and browser i
 
 ## GM flash-light customization (0.7.1)
 
-Configure Settings > Visual Tools > Attack Visuals has world master Enable attack lighting (default on) and one global Provides Vision switch (default off). The restricted Customize flash lights menu retains paired Color / Intensity and Bright / Dim rows for Gunfire, Shotgun, Grenade and Rocket. Per-profile vision checkboxes are removed. Radii are nonnegative and dim is at least bright. Grenade and Rocket Match target area each default on: saved Combat Tools circle radius or half square side is converted from canvas pixels to scene units; Bright reaches the edge and Dim adds 2. Disable matching for manual radii. Without saved blast geometry the fallback is Bright 5 / Dim 7 scene units. Changes apply to new attacks.
+Configure Settings > Visual Tools > Attack Visuals has world master Attack Lighting (default on) with a global Provides Vision switch (default off) in Configure lighting. That GM menu retains paired Color / Intensity and Bright / Dim rows for Gunfire, Shotgun, Grenade and Rocket. Per-profile vision checkboxes are removed. Radii are nonnegative and dim is at least bright. Grenade and Rocket Match target area each default on: saved Combat Tools circle radius or half square side is converted from canvas pixels to scene units; Bright reaches the edge and Dim adds 2. Disable matching for manual radii. Without saved blast geometry the fallback is Bright 5 / Dim 7 scene units. Changes apply to new attacks.
 
 Rocket light travel follows the actual projectile coordinates, including Smart ammo curvature, using the same pooled native document. Local source updates are limited to about 30 per second and use at most half a grid space Bright / one grid space Dim, capped by configured explosion ranges. Impact immediately restores the full rocket profile and luminosity for 300 ms. Completion/cancellation restores the off state and full profile. No per-frame server writes or full vision rebuilds are added. The lighting master stops existing controllers immediately without stopping projectile animations or audio. Build and automated checks cover switches, area sizing, local travel, impact expansion, pooling and privacy; live appearance and multiplayer performance remain pending.
 

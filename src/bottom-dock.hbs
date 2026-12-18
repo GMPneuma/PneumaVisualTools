@@ -2,5 +2,7 @@
   <div class="form-group"><label for="pvt-dock-macro">Macro size</label><select id="pvt-dock-macro" name="macro">{{selectOptions sizes selected=macro}}</select></div>
   {{#if combat}}<div class="form-group"><label for="pvt-dock-portrait">Combat portrait size</label><select id="pvt-dock-portrait" name="portrait">{{selectOptions portraits selected=portrait}}</select></div>{{/if}}
   <div class="form-group"><label for="pvt-dock-full">Use full screen width</label><input id="pvt-dock-full" name="full" type="checkbox" {{checked full}}></div>
+  {{#if hasSoundboard}}<div class="form-group"><label for="pvt-dock-soundboard">Show Scene Tools Soundboard</label><input id="pvt-dock-soundboard" name="soundboard" type="checkbox" {{checked soundboard}}></div>{{/if}}
+  <div class="form-group"><label for="pvt-dock-confirm-close">Confirm before closing all windows</label><input id="pvt-dock-confirm-close" name="confirmCloseAll" type="checkbox" {{checked confirmCloseAll}}></div>
   <footer><button type="button"><i class="fas fa-check"></i> Done</button></footer>
 </div>

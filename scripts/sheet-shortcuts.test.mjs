@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 class ActorSheetV2 {}
 let onRender;
 globalThis.foundry = { applications: { sheets: { ActorSheetV2 } } };
-globalThis.Hooks = { on(name, callback) { if (name === 'renderApplicationV2') onRender = callback; } };
+globalThis.Hooks = { once(){},on(name, callback) { if (name === 'renderApplicationV2') onRender = callback; } };
+let enabled=true,setting;
+globalThis.game={settings:{register(_m,key,data){if(key==='actorHeaderButtons')setting=data;},get:()=>enabled}};
 globalThis.HTMLElement = class {};
 globalThis.document = {
   addEventListener() {},
@@ -41,10 +43,20 @@ const entry = action => ({
 });
 const entries = [entry('configure-sheet')];
 const app = Object.assign(new ActorSheetV2(), {
+  rendered:true,
   window: { controls, controlsDropdown: { querySelectorAll: () => entries } },
 });
 
 onRender(app);
+foundry.applications.instances=new Map([['sheet',app]]);
+assert.equal(setting.default,true);
+assert.equal(setting.scope,'user');
+enabled=false;setting.onChange(false);
+assert.equal(menuHidden,false);
+assert.equal(buttons.length,0);
+onRender(app);
+assert.equal(buttons.length,0);
+enabled=true;setting.onChange(true);
 assert.equal(menuHidden, true);
 assert.equal(buttons.length, 1);
 buttons[0].click({ stopPropagation() {} });

@@ -134,25 +134,39 @@ const {chromium}=await import(process.env.PNEUMA_PLAYWRIGHT_MODULE||'playwright'
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{
  const page=await browser.newPage();
+ // The player skips flashes more than 150 ms late. Control frame timing even
+ // when browser startup or other tests delay the first animation frame.
+ const epoch=Date.now();
+ await page.clock.install({time:new Date(epoch)});
+ await page.clock.pauseAt(new Date(epoch+5000));
+ const play=async(fn,args)=>{
+  const result=page.evaluate(fn,args);
+  await page.clock.runFor(5000);
+  return result;
+ };
  const playerRuntime=(await readFile('dist/weapon-effect-player.js','utf8')).replace(/^export /gm,'');
  await page.addScriptTag({content:playerRuntime+`
  window.checkPulses=(weapon,mode='single',extra={})=>new Promise(resolve=>{const pulses=[];const cancel=playWeaponEffect({weapon,mode,hit:true,visuals:true,sound:false,volume:0,intensity:1,positions:()=>({source:{x:100,y:100},target:{x:600,y:100}}),onLightPulse:(phase,point)=>pulses.push({phase,point}),onDone:()=>resolve(pulses),...extra});window.cancelLightTest=cancel;});`});
  for(const [weapon,mode,count,phase] of [['pistol','single',1,'source'],['smg','auto',5,'source'],['rifle','suppression',8,'source'],['shotgun','single',1,'source'],['grenade','single',1,'impact'],['rocket','single',1,'impact']]){
-  const pulses=await page.evaluate(({weapon,mode})=>checkPulses(weapon,mode),{weapon,mode});
+  const pulses=await play(({weapon,mode})=>checkPulses(weapon,mode),{weapon,mode});
   assert.equal(pulses.length,count,weapon+'/'+mode);assert.ok(pulses.every(p=>p.phase===phase));
   assert.ok(pulses.every(p=>phase==='source'?p.point.x<200:p.point.x>500));
  }
- assert.equal((await page.evaluate(()=>checkPulses('rifle','auto',{resumeArea:true}))).length,0,'history recovery does not flash');
- assert.equal((await page.evaluate(()=>checkPulses('pistol','single',{visuals:false}))).length,0,'disabled visuals do not flash');
+ await page.evaluate(()=>{window.lateShot=checkPulses('pistol')});
+ await page.clock.fastForward(200);
+ await page.clock.runFor(3000);
+ assert.equal((await page.evaluate(()=>lateShot)).length,0,'a delayed first frame skips an expired flash');
+ assert.equal((await play(()=>checkPulses('rifle','auto',{resumeArea:true}))).length,0,'history recovery does not flash');
+ assert.equal((await play(()=>checkPulses('pistol','single',{visuals:false}))).length,0,'disabled visuals do not flash');
  await page.addScriptTag({content:`window.checkMovingLight=weapon=>new Promise(resolve=>{const moves=[],pulses=[];playWeaponEffect({weapon,ammo:'smart',hit:true,visuals:true,lightOnly:true,sound:false,volume:0,intensity:1,positions:()=>({source:{x:100,y:100},target:{x:600,y:100}}),onLightMove:point=>moves.push(point),onLightPulse:(phase,point)=>pulses.push({phase,point}),onDone:()=>resolve({moves,pulses})});});`});
- const moving=await page.evaluate(()=>checkMovingLight('rocket'));assert.ok(moving.moves.length>2);assert.ok(moving.moves.at(-1).x>moving.moves[0].x);assert.ok(moving.moves.some(p=>p.y>110),'light follows the smart projectile curve');assert.equal(moving.pulses.length,1);assert.equal(moving.pulses[0].phase,'impact');assert.ok(moving.pulses[0].point.x>550);
- const grenade=await page.evaluate(()=>checkMovingLight('grenade'));assert.equal(grenade.moves.length,0);assert.equal(grenade.pulses.length,1);assert.equal(grenade.pulses[0].phase,'impact','grenades never flash at the attacker');
+ const moving=await play(()=>checkMovingLight('rocket'));assert.ok(moving.moves.length>2);assert.ok(moving.moves.at(-1).x>moving.moves[0].x);assert.ok(moving.moves.some(p=>p.y>110),'light follows the smart projectile curve');assert.equal(moving.pulses.length,1);assert.equal(moving.pulses[0].phase,'impact');assert.ok(moving.pulses[0].point.x>550);
+ const grenade=await play(()=>checkMovingLight('grenade'));assert.equal(grenade.moves.length,0);assert.equal(grenade.pulses.length,1);assert.equal(grenade.pulses[0].phase,'impact','grenades never flash at the attacker');
  for(const [weapon,mode,count,phase] of [['smg','auto',5,'source'],['rifle','suppression',8,'source'],['shotgun','single',1,'source'],['grenade','single',1,'impact'],['rocket','single',1,'impact']]){
-  const pulses=await page.evaluate(({weapon,mode})=>checkPulses(weapon,mode,{lightOnly:true}),{weapon,mode});
+  const pulses=await play(({weapon,mode})=>checkPulses(weapon,mode,{lightOnly:true}),{weapon,mode});
   assert.equal(pulses.length,count,'unseen '+weapon+' preserves native pulse timing');assert.ok(pulses.every(p=>p.phase===phase));
   assert.equal(await page.locator('.pneuma-weapon-effects').count(),0,'light-only playback never attaches artwork');
  }
- await page.emulateMedia({reducedMotion:'reduce'});assert.equal((await page.evaluate(()=>checkPulses('shotgun'))).length,0,'reduced motion suppresses flashes');
- assert.equal((await page.evaluate(()=>checkPulses('shotgun','single',{lightOnly:true}))).length,0,'reduced motion also suppresses unseen flashes');
+ await page.emulateMedia({reducedMotion:'reduce'});assert.equal((await play(()=>checkPulses('shotgun'))).length,0,'reduced motion suppresses flashes');
+ assert.equal((await play(()=>checkPulses('shotgun','single',{lightOnly:true}))).length,0,'reduced motion also suppresses unseen flashes');
  console.log('Light controller fixtures and browser shot/impact timing, visible/unseen burst counts, replay and reduced motion passed.');
 }finally{await browser.close();}

@@ -1,14 +1,19 @@
-<div style="display:flex;flex-direction:column;min-height:0;flex:1;gap:6px">
+<div class="pvt-light-settings">
   <div class="form-group">
-    <label>Match animation ammo color</label>
-    <div class="form-fields"><input type="checkbox" name="matchAmmo" {{checked matchAmmo}}></div>
-    <p class="notes">Manual colors are retained. Radii use {{units}}; dim is at least bright.</p>
+    <label for="pvt-attack-vision">Provides Vision</label>
+    <input id="pvt-attack-vision" type="checkbox" name="weaponLightVision" {{checked weaponLightVision}}>
+    <p class="hint">Reveal areas lit by attack flashes and rockets.</p>
   </div>
-  <div class="pvt-light-profiles" style="overflow:auto;flex:1;min-height:0">
+  <div class="form-group">
+    <label for="pvt-match-ammo">Match animation ammo color</label>
+    <input id="pvt-match-ammo" type="checkbox" name="matchAmmo" {{checked matchAmmo}}>
+    <p class="hint">Manual colors are saved. Light radii use {{units}}.</p>
+  </div>
+  <div class="pvt-light-profiles">
     {{#each profiles}}
     <fieldset>
       <legend>{{name}}</legend>
-      <div class="pvt-flash-row">
+      <div class="pvt-flash-row pvt-flash-appearance">
         <div class="pvt-flash-control" data-flash-color>
           <label for="flash-{{id}}-color">Color</label><input id="flash-{{id}}-color" type="color" name="profiles.{{id}}.color" value="{{color}}">
         </div>
@@ -24,7 +29,11 @@
           <label for="flash-{{id}}-dim">Dim</label><input id="flash-{{id}}-dim" type="number" name="profiles.{{id}}.dim" value="{{dim}}" min="0" step="any">
         </div>
       </div>
-      {{#if hasBlastArea}}<label><input type="checkbox" name="profiles.{{id}}.autoRadius" {{checked autoRadius}}> Match target area (Bright to edge; Dim +2)</label>{{/if}}
+      {{#if hasBlastArea}}
+      <label class="pvt-match-area" data-tooltip="Bright light reaches the edge of the target area. Dim light extends 2 {{../units}} farther.">
+        <input type="checkbox" name="profiles.{{id}}.autoRadius" {{checked autoRadius}}> Match target area
+      </label>
+      {{/if}}
     </fieldset>
     {{/each}}
   </div>

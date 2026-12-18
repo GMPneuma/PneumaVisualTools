@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {test} from 'node:test';
 import ts from 'typescript';
-const config={"file":"src/settings-layout.ts","fn":"groupVisualSettings","keys":["chatCards","chatSkin","chatDiceMenu","weaponAnimations","weaponVolume"],"extra":null};
+const config={"file":"src/settings-layout.ts","fn":"groupVisualSettings","keys":["chatCards","chatSkin","chatDiceMenu","weaponAnimations","weaponEffectMenu"],"extra":null};
 const root=new URL('../',import.meta.url);
 const nativePath=process.env.PNEUMA_FOUNDRY_V13_CATEGORY_BROWSER_SOURCE;
 test('grouped settings retain native v13 search categories, hints and reset',{skip:!nativePath},async()=>{

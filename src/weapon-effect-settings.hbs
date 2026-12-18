@@ -1,0 +1,22 @@
+<div class="standard-form">
+  <div class="form-group stacked">
+    <label for="pvt-attack-intensity">Attack visual intensity</label>
+    <div class="form-fields">
+      <range-picker id="pvt-attack-intensity" name="weaponIntensity" min="10" max="100" step="5" value="{{weaponIntensity}}"></range-picker>
+    </div>
+    <p class="hint">Adjust the opacity of attack animations.</p>
+  </div>
+  <div class="form-group">
+    <label for="pvt-attack-sounds">Play attack sounds</label>
+    <input id="pvt-attack-sounds" type="checkbox" name="weaponSounds" {{checked weaponSounds}}>
+    <p class="hint">Play sounds for visible attacks and impacts.</p>
+  </div>
+  <div class="form-group stacked" data-volume>
+    <label for="pvt-attack-volume">Attack sound volume</label>
+    <div class="form-fields">
+      <range-picker id="pvt-attack-volume" name="weaponVolume" min="0" max="100" step="1" value="{{weaponVolume}}"></range-picker>
+    </div>
+    <p class="hint">Playlist volume stays unchanged.</p>
+  </div>
+  <footer class="sheet-footer pvt-save-footer"><button type="submit"><i class="fas fa-save"></i> Save</button></footer>
+</div>

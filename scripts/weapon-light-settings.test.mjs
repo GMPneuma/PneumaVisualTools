@@ -6,7 +6,7 @@ import {attackAmmoColor,grenadeVisuals} from '../dist/weapon-effect-player.js';
 const registrations={},menus={};let saved,stored={matchAmmo:false,profiles:{}},vision=false;
 globalThis.canvas={scene:{grid:{size:100,distance:2,units:'m'}}};
 globalThis.game={user:{isGM:true},settings:{register:(_module,key,data)=>registrations[key]=data,registerMenu:(_module,key,data)=>menus[key]=data,
- get:(_module,key)=>key==='weaponLightVision'?vision:key==='weaponLighting'?true:stored,set:async(_module,_key,value)=>{saved=value;stored=value;}}};
+ get:(_module,key)=>key==='weaponLightVision'?vision:key==='weaponLighting'?true:stored,set:async(_module,_key,value)=>{if(_key==='weaponLightVision')vision=value;else{saved=value;stored=value;}}}};
 globalThis.foundry={utils:{expandObject:flat=>{const out={};for(const [path,value] of Object.entries(flat)){const parts=path.split('.');let obj=out;for(const part of parts.slice(0,-1))obj=obj[part]??={};obj[parts.at(-1)]=value;}return out;}}};
 foundry.applications={api:{ApplicationV2:class {async close(){this.closed=true;}},HandlebarsApplicationMixin:base=>base}};
 const submit=(app,data)=>WeaponLightSettings.DEFAULT_OPTIONS.form.handler.call(app,new Event("submit"),{},{object:data});
@@ -18,6 +18,13 @@ const defaults=normalizeFlashSettings({},2);assert.equal(defaults.matchAmmo,true
 const invalid=normalizeFlashSettings({profiles:{gunfire:{color:'bad',alpha:7,bright:-4,dim:NaN},rocket:{bright:12,dim:2}}},2);
 assert.equal(invalid.profiles.gunfire.color,'#ffd29a');assert.equal(invalid.profiles.gunfire.alpha,1);assert.equal(invalid.profiles.gunfire.bright,0);assert.equal(invalid.profiles.rocket.dim,12);
 const app=new WeaponLightSettings();assert.equal((await app._prepareContext()).profiles.length,4);assert.equal((await app._prepareContext()).units,'m');
+assert.equal(registrations.weaponLightVision.config,false);
+assert.equal((await app._prepareContext()).weaponLightVision,false);
+await submit(new WeaponLightSettings(),{weaponLightVision:true});
+assert.equal(vision,true);
+assert.equal((await new WeaponLightSettings()._prepareContext()).weaponLightVision,true);
+await submit(new WeaponLightSettings(),{weaponLightVision:false});
+assert.equal(vision,false);
 await submit(app,{'matchAmmo':true,'profiles.gunfire.color':'#123456','profiles.gunfire.alpha':'0.8','profiles.gunfire.bright':'5','profiles.gunfire.dim':'9','profiles.gunfire.vision':true});
 assert.equal(saved.profiles.gunfire.bright,5);assert.equal(saved.profiles.gunfire.dim,9);assert.equal(saved.profiles.gunfire.alpha,.8);assert.equal('vision' in saved.profiles.gunfire,false);assert.ok(app.closed);
 assert.equal(weaponLightConfig('pistol',attackAmmoColor('smart')).color,'#74f4b1');

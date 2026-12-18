@@ -4,6 +4,7 @@ import vm from "node:vm";
 
 const registrations = [
   "registerThemeCustomizer", "registerFoundryThemeShortcut", "registerVisualSettings",
+  "registerSheetShortcuts", "registerChatNotifications",
   "registerTokenProperties", "registerQuickStyles", "registerBottomDock", "registerWindowEscapeProtection",
   "ensureChatStyles", "registerChatCards", "registerChatDice", "registerChatDiceMenu",
   "registerSubstanceEffects", "registerHumanityEffects", "registerTokenEffects",
@@ -13,7 +14,6 @@ const registrations = [
 const calls = [];
 const hooks = new Map();
 let weaponReady = false;
-let shortcutsReady = false;
 const context = vm.createContext({
   ...Object.fromEntries(registrations.map(name => [name, () => calls.push(name)])),
   registerWeaponEffects() {
@@ -21,7 +21,6 @@ const context = vm.createContext({
     context.Hooks.once("ready", () => { weaponReady = true; });
   },
   game: { settings: { get: () => true } },
-  registerSheetShortcuts() { shortcutsReady = true; },
   Hooks: { once(name, handler) { hooks.set(name, [...(hooks.get(name) ?? []), handler]); } },
   console: { info() {}, error() {} },
 });
@@ -36,7 +35,6 @@ vm.runInContext(source, context);
 const [init] = hooks.get("init");
 init();
 for (const ready of hooks.get("ready")) ready();
-assert.ok(shortcutsReady, "Sheet shortcuts register on ready.");
 assert.ok(weaponReady, "Attack effects handle ready even when Foundry fires it immediately after init.");
 assert.deepEqual(calls, registrations, "Register settings before Foundry's synchronous init hook returns.");
 assert.ok(vm.runInContext("Object.isFrozen(RELEASE_FEATURES)", context));

@@ -8,13 +8,30 @@ try {
   const errors=[]; page.on("pageerror",e=>errors.push(e.message));
   await page.setContent('<div id="interface"><div id="ui-left"><div id="players"><ol id="players-inactive" class="players-list"><li>Offline</li></ol><div id="players-active"><ol class="players-list"><li>Player</li></ol><div id="performance-stats"><div id="latency"><label>Latency</label><span class="average">24ms</span></div><div id="fps"><label>FPS</label><span class="average">60</span></div><button id="players-expand"></button></div></div></div></div><div id="ui-right" style="position:fixed;right:0;width:640px;display:flex;justify-content:flex-end"><div id="ui-right-column-1"></div><aside id="sidebar"><nav id="sidebar-tabs"></nav><div id="sidebar-content" class="expanded" style="width:252px"><div class="tab active" style="width:240px;margin-left:auto"></div></div></aside></div><div id="ui-middle"><aside id="hotbar" class="faded-ui min"><div id="hotbar-controls-left"><button data-action="mute"></button><button data-action="menu"></button></div><menu id="action-bar"><li class="slot"><span class="key">1</span></li></menu><div id="hotbar-controls-right"><nav id="hotbar-page-controls" class="flexcol"><button class="plain hotbar-page-control page-next icon"></button><span class="hotbar-page-number">1</span><button class="plain hotbar-page-control page-prev icon"></button></nav><div class="flexcol"><button data-action="lock"></button><button data-action="clear"></button></div></div></aside></div></div>');
   if (process.env.PNEUMA_NATIVE_CSS) await page.addStyleTag({path:process.env.PNEUMA_NATIVE_CSS});
+  else await page.addStyleTag({content:`
+    #ui-right {top:0;height:calc(100% / var(--ui-scale,1));transform:scale(var(--ui-scale,1));transform-origin:top right}
+    #ui-right-column-1 {box-sizing:border-box;flex:1;height:100%;padding-bottom:14px;display:flex;flex-direction:column}
+    #chat-notifications {position:relative;flex:1;height:0;display:grid;align-items:end}
+    #chat-notifications #chat-controls {position:absolute;bottom:0}
+  `});
+  await page.locator("#ui-right-column-1").evaluate(column=>{
+    column.classList.add("flexcol");
+    column.innerHTML='<div id="chat-notifications" class="faded-ui flexcol"><div class="overflow"></div><textarea id="chat-message" class="chat-input"></textarea><div id="chat-controls"><button class="ui-control"></button></div></div>';
+  });
   await page.addStyleTag({content:"#action-bar.flexrow {display:flex;list-style:none} #hotbar .slot {width:var(--hotbar-size);height:var(--hotbar-size)}"});
   await page.addStyleTag({content:await readFile("dist/pneuma-visualtools.css","utf8")});
   await page.evaluate(combat=>{
    const registry=new Map(),values=new Map(),hooks=new Map();
    const on=(hook,fn)=>hooks.set(hook,[...(hooks.get(hook)??[]),fn]);
    window.Hooks={on,once:on,callAll:(h,...args)=>Promise.all((hooks.get(h)??[]).map(fn=>fn(...args)))};
-   window.foundry={applications:{api:{ApplicationV2:class{},HandlebarsApplicationMixin:c=>c}}};
+   window.foundry={applications:{instances:new Map(),api:{ApplicationV2:class{
+     _attachPartListeners(){}
+     render({force}){
+       if(!force)throw Error("Dock settings must be brought forward");
+       this.renders=(this.renders??0)+1;
+       foundry.applications.instances.set(this.constructor.DEFAULT_OPTIONS.id,this);
+     }
+   },HandlebarsApplicationMixin:c=>c}}};
    window.game={settings:{settings:registry,register(m,k,c){registry.set(m+"."+k,c);values.set(m+"."+k,c.default)},get:(m,k)=>values.get(m+"."+k),async set(m,k,v){values.set(m+"."+k,v);registry.get(m+"."+k)?.onChange?.()},registerMenu(m,k,c){window.menu=c}}};
    if(combat) for(const [key,value] of Object.entries({playersMode:"minimized",combatBarDock:"bottom-docked",combatBarSize:"64",combatBarResizeMacros:true,combatBarFullWidth:true})) game.settings.register("pneuma-combattools",key,{default:value});
    window.nativeClick=0; document.querySelector(".slot").onclick=()=>nativeClick++;
@@ -72,10 +89,29 @@ try {
       return [rect.left,innerHeight-rect.bottom,(full?innerWidth:document.querySelector("#sidebar-content.expanded .tab.active")?.getBoundingClientRect().left??innerWidth)-rect.right];
     });
     assert.deepEqual(edges,[0,0,0]);
-    const gap=await dock.evaluate(d=>d.getBoundingClientRect().right-d.querySelector("#hotbar").getBoundingClientRect().right);
-    assert.ok(Math.abs(gap-5)<=1,"Macro bar aligns to dock padding: "+gap);
+    const geometry=await dock.evaluate(d=>{
+      const [close,gear]=[...d.querySelectorAll(".pvt-dock-actions button")].map(b=>b.getBoundingClientRect());
+      const dock=d.getBoundingClientRect(),hotbar=d.querySelector("#hotbar").getBoundingClientRect();
+      return {gap:dock.right-close.right,stacked:close.left===gear.left&&close.bottom<gear.top,
+        inside:gear.bottom<=dock.bottom && close.top>=dock.top,macroGap:close.left-hotbar.right};
+    });
+    assert.deepEqual(geometry,{gap:5,stacked:true,inside:true,macroGap:6});
   };
   await checkRight();
+  const checkChat=async(scale,full,enabled=true)=>{
+    const result=await page.evaluate(async scale=>{
+      const right=document.querySelector("#ui-right");
+      right.style.setProperty("--ui-scale",String(scale));
+      for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
+      const bottom=selector=>document.querySelector(selector).getBoundingClientRect().bottom;
+      const top=document.querySelector("#pvt-bottom-dock")?.getBoundingClientRect().top??innerHeight;
+      return {gap:top-bottom("#chat-notifications"),controls:top-bottom("#chat-controls"),input:top-bottom("#chat-message"),
+        right:bottom("#ui-right"),top,screen:innerHeight};
+    },scale);
+    assert.ok(Math.abs(result.gap-14*scale)<1.5,JSON.stringify(result));
+    assert.ok(result.controls>=0 && result.input>=0,JSON.stringify(result));
+    assert.ok(Math.abs(result.right-(full && enabled ? result.top : result.screen))<1.5,JSON.stringify(result));
+  };
   const sidebarWork = await page.evaluate(async () => {
     const dock = document.querySelector("#pvt-bottom-dock");
     const tab = document.querySelector("#sidebar-content .tab.active");
@@ -116,7 +152,10 @@ try {
   await page.setViewportSize({width:800,height:720});await checkRight();
   await page.setViewportSize({width:1280,height:720});
   await page.evaluate(()=>game.settings.set("pneuma-visualtools","dockFullWidth",true));await checkRight();
+  await checkChat(1.25,true);
   await page.evaluate(()=>game.settings.set("pneuma-visualtools","dockFullWidth",false));await checkRight();
+  await checkChat(1.25,false);
+  await checkChat(1,false);
   await dock.evaluate(d=>d.style.setProperty("--pvt-ui-hover","rgb(45, 61, 73)"));
   const slot=dock.locator(".slot").first();await page.mouse.move(0,0);
   assert.equal(await slot.evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)");
@@ -255,23 +294,109 @@ try {
   assert.deepEqual(await page.evaluate(()=>dropHooks),[7,43]);
   const ctx=await page.evaluate(()=>new menu.type()._prepareContext());
   assert.equal(ctx.combat,combat);if(combat) assert.equal(ctx.portrait,"64");
+  assert.equal(ctx.confirmCloseAll,true);
+  assert.equal(ctx.hasSoundboard,false,"Players have no Soundboard dock option");
+  assert.equal(ctx.soundboard,true);
+  const gear=dock.getByRole("button",{name:"DockBar Settings"});
+  const closeAll=dock.getByRole("button",{name:"Close all windows"});
+  await gear.click();
+  await gear.click();
+  const options=await page.evaluate(template=>{
+    const app=foundry.applications.instances.get("pvt-dock-options");
+    const root=document.createElement("div");
+    root.innerHTML=template.replace("{{checked confirmCloseAll}}","checked");
+    app._attachPartListeners("content",root,{});
+    window.confirmToggle=root.querySelector('#pvt-dock-confirm-close');
+    window.soundboardToggle=root.querySelector('#pvt-dock-soundboard');
+    soundboardToggle.checked=true;
+    return [app instanceof menu.type,app.renders];
+  },await readFile("dist/bottom-dock.hbs","utf8"));
+  assert.deepEqual(options,[true,2],"Gear reuses the registered settings window");
+  await page.evaluate(()=>{
+    foundry.applications.instances.clear();
+    window.closedApps=[];
+    window.prompts=0;
+    const popup=name=>({rendered:true,options:{popOut:true},hasFrame:true,async close(options){
+      if(options?.force||options?.closeKey)throw Error("Use the normal close path");
+      closedApps.push(name);this.rendered=false;
+    }});
+    ui.windows={classic:popup("classic"),embedded:{...popup("embedded"),options:{popOut:false}}};
+    const apps=foundry.applications.instances;
+    apps.set("modern",popup("modern"));
+    apps.set("duplicate",ui.windows.classic);
+    apps.set("hud",{...popup("hud"),hasFrame:false});
+    apps.set("hidden",{...popup("hidden"),rendered:false});
+    foundry.applications.api.DialogV2.confirm=async()=>{prompts++;return window.approveClose};
+    window.approveClose=false;
+  });
+  await closeAll.click();
+  assert.deepEqual(await page.evaluate(()=>[prompts,closedApps]),[1,[]]);
+  await page.evaluate(()=>window.approveClose=true);
+  await closeAll.click();
+  assert.deepEqual(await page.evaluate(()=>[prompts,closedApps]),[2,["classic","modern"]]);
+  await page.evaluate(()=>{
+    confirmToggle.click();
+    confirmToggle.dispatchEvent(new Event("change",{bubbles:true}));
+    ui.windows.classic.rendered=true;
+    window.approveClose=false;
+  });
+  assert.equal(await page.evaluate(async()=>(await new menu.type()._prepareContext()).confirmCloseAll),false);
+  await closeAll.click();
+  assert.deepEqual(await page.evaluate(()=>[prompts,closedApps]),[2,["classic","modern","classic"]]);
   await page.evaluate(()=>{const old=document.querySelector("#players");old.replaceWith(old.cloneNode(true));return Hooks.callAll("renderPlayers")});
   await page.evaluate(()=>game.settings.set("pneuma-visualtools","bottomDock",false));
+  await checkChat(1,false,false);
   assert.equal(await dock.count(),0);assert.equal(await page.locator("#ui-left > #players").count(),1);assert.equal(await page.locator("#ui-middle > #hotbar").count(),1);
-  await page.evaluate(async()=>{
+  const soundboardAvailability=await page.evaluate(async()=>{
+    game.user.isGM=true;
+    game.modules=new Map();
+    const absent=await new menu.type()._prepareContext();
+    game.modules.set("pneuma-scenetools",{active:true});
+    const active=await new menu.type()._prepareContext();
     Hooks.on("pvtRenderDockButtons",host=>{
       const button=document.createElement("button");
       button.className="ui-control";
       button.title="Soundboard";
-      host.append(button);
+      const popup=document.createElement("section");
+      popup.id="st-dock-soundboard";
+      popup.popover="auto";
+      button.popoverTargetElement=popup;
+      const other=document.createElement("button");
+      other.className="ui-control";
+      other.title="Other launcher";
+      host.append(button,popup,other);
     });
     await game.settings.set("pneuma-visualtools","bottomDock",true);
     await Hooks.callAll("renderPlayers");
+    return [absent.hasSoundboard,active.hasSoundboard];
   });
+  assert.deepEqual(soundboardAvailability,[false,true]);
   const sound=await dock.locator('[title="Soundboard"]').boundingBox();
   const playerBox=await dock.locator('.pvt-player-button').boundingBox();
   assert.equal(sound.x,playerBox.x+playerBox.width+6);
   assert.equal(sound.height,playerBox.height);
+  const launcher=dock.locator('[title="Soundboard"]');
+  const popup=dock.locator('#st-dock-soundboard');
+  const showSoundboard=checked=>page.evaluate(value=>{
+    soundboardToggle.checked=value;
+    soundboardToggle.dispatchEvent(new Event("change",{bubbles:true}));
+  },checked);
+  await launcher.click();
+  assert.equal(await popup.isVisible(),true);
+  await showSoundboard(false);
+  assert.equal(await popup.isVisible(),false);
+  assert.equal(await launcher.isVisible(),false);
+  assert.equal(await dock.locator('[title="Other launcher"]').isVisible(),true);
+  assert.equal(await page.evaluate(async()=>(await new menu.type()._prepareContext()).soundboard),false);
+  await page.evaluate(async()=>{
+    await game.settings.set("pneuma-visualtools","bottomDock",false);
+    await game.settings.set("pneuma-visualtools","bottomDock",true);
+  });
+  assert.equal(await launcher.isVisible(),false,"Dock recreation respects the saved preference");
+  await showSoundboard(true);
+  assert.equal(await launcher.count(),1);
+  await launcher.click();
+  assert.equal(await popup.isVisible(),true);
   await page.evaluate(()=>game.settings.set("pneuma-visualtools","bottomDock",false));
   assert.deepEqual(errors,[]);await page.close();
  }

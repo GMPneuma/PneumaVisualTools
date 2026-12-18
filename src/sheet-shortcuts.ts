@@ -1,3 +1,5 @@
+import type {NativeSettingScope} from "./user-scope.js";
+declare global {interface SettingConfig {'pneuma-visualtools.actorHeaderButtons':boolean}}
 const renderingTokenSheets = new WeakSet<TokenDocument.Implementation>();
 
 function openTokenProperties(token: TokenDocument.Implementation): boolean {
@@ -34,6 +36,13 @@ function promoteActorControls(app: foundry.applications.api.ApplicationV2.Any): 
   if (!(app instanceof foundry.applications.sheets.ActorSheetV2)) return;
   const { controls, controlsDropdown } = app.window;
   if (!controls || !controlsDropdown) return;
+  const header = controls.parentElement;
+  if (!header) return;
+  header.querySelectorAll('.pvt-actor-header-action').forEach(button => button.remove());
+  if (!game.settings!.get('pneuma-visualtools','actorHeaderButtons')) {
+    controls.classList.remove('pvt-actor-controls-promoted');
+    return;
+  }
 
   const entries = Array.from(controlsDropdown.querySelectorAll<HTMLElement>('[data-action]')).filter(entry => {
     const ancestor = entry.parentElement?.closest('[data-action]');
@@ -41,9 +50,6 @@ function promoteActorControls(app: foundry.applications.api.ApplicationV2.Any): 
     return !(ancestor && controlsDropdown.contains(ancestor)) &&
       !(hidden && hidden !== controlsDropdown && controlsDropdown.contains(hidden));
   });
-  const header = controls.parentElement;
-  if (!header) return;
-  header.querySelectorAll('.pvt-actor-header-action').forEach(button => button.remove());
 
   // Theatre Inserts uses custom click handlers on Foundry's original menu entries.
   const hasTheatreControls = entries.some(entry => entry.matches(
@@ -79,6 +85,16 @@ function promoteActorControls(app: foundry.applications.api.ApplicationV2.Any): 
 }
 
 export function registerSheetShortcuts(): void {
-  registerTokenDoubleClick();
+  const refresh=()=>{
+    for (const app of foundry.applications.instances.values()) {
+      if (app.rendered && app instanceof foundry.applications.sheets.ActorSheetV2) promoteActorControls(app);
+    }
+  };
+  game.settings!.register('pneuma-visualtools','actorHeaderButtons',{
+    name:'Show actor sheet title bar buttons',
+    hint:'Show actor sheet actions on the title bar. Turn off to use the original menu. Sheets with Theatre Inserts controls always use the menu.',
+    scope:'user' as NativeSettingScope,config:true,type:Boolean,default:true,onChange:refresh,
+  });
   Hooks.on('renderApplicationV2', promoteActorControls);
+  Hooks.once('ready',registerTokenDoubleClick);
 }

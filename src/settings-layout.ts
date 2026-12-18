@@ -7,9 +7,9 @@ declare global {interface SettingConfig {
 const groups = [
  ['Chat Cards','chatCards','chatSkin','chatDiceMenu','chatPortraitSource','chatFallbackImage'],
  ['Visual Skinning','visualSkinningEnabled','quickStyles','paletteTheme','windowTheme','canvasTheme','sidebarTheme'],
- ['Attack Visuals','weaponAnimations','weaponIntensity','weaponSounds','weaponVolume','weaponLighting','weaponLightVision','weaponLightMenu'],
+ ['Attack Visuals','weaponAnimations','weaponEffectMenu','weaponLighting','weaponLightMenu'],
  ['Bottom Dock Bar','bottomDock','dockOptions'],
- ['Tweaks','expandSidebarOnLoad','fixEscapeKey','simplifiedTokenProperties'],
+ ['UI Tweaks','expandSidebarOnLoad','fixEscapeKey','simplifiedTokenProperties','actorHeaderButtons','hideNotificationInput','notificationLimit','notificationDuration'],
  ['Effects','screenEffects','tokenEffects','effectsPreview'],
 ] as const;
 const settingsCleanup = new WeakMap<HTMLElement, () => void>();
@@ -33,10 +33,9 @@ function arrangeSettings(parent: HTMLElement, rows: Map<string, HTMLElement>): v
       const row = rows.get(key);
       if (!row) continue;
       members.push(row);
-      if (title === 'Tweaks' || title === 'Effects') continue;
-      const driver = master !== 'weaponAnimations' ? master
-        : key === 'weaponIntensity' ? 'weaponAnimations' : key === 'weaponVolume' ? 'weaponSounds' : undefined;
-      if (driver && key !== driver && key !== 'chatDiceMenu' && key !== 'quickStyles') {
+      if (title === 'UI Tweaks' || title === 'Effects') continue;
+      const driver = key === 'weaponLightMenu' ? 'weaponLighting' : master;
+      if (key !== driver && key !== 'weaponLighting' && key !== 'chatDiceMenu' && key !== 'quickStyles') {
         const toggle = rows.get(driver)?.querySelector<HTMLInputElement>('input[type="checkbox"]');
         if (toggle) dependencies.set(row, toggle);
       }

@@ -6,6 +6,8 @@ declare global { interface SettingConfig {
   "pneuma-visualtools.bottomDock": boolean;
   "pneuma-visualtools.dockMacroSize": string;
   "pneuma-visualtools.dockFullWidth": boolean;
+  "pneuma-visualtools.dockConfirmCloseAll": boolean;
+  "pneuma-visualtools.dockSoundboard": boolean;
   "pneuma-visualtools.dockMigrated": boolean;
   "pneuma-combattools.playersMode": "online" | "all" | "minimized";
   "pneuma-combattools.combatBarDock": string;
@@ -16,13 +18,14 @@ declare global { interface SettingConfig {
 const sizes = Object.fromEntries([32,40,48,60,64,80,96].map(size => [size, size+" px"]));
 const hasCombat = () => !!game.settings!.settings.has("pneuma-combattools.combatBarSize");
 let dock: HTMLElement | undefined;
+let openDockOptions: () => void;
 let observer: ResizeObserver | undefined;
 let observedSidebar: HTMLElement | undefined;
 let sidebarWidth: number | undefined;
 let positionFrame = 0;
 const slots = new Map<string, Comment>();
 
-function placeNative(id: string, host: HTMLElement) {
+function placeNative(id: string, host: HTMLElement, before: Element | null = null) {
   const node = document.getElementById(id);
   if (!node || node.parentElement === host) return;
   if (!slots.get(id)?.isConnected) {
@@ -30,7 +33,65 @@ function placeNative(id: string, host: HTMLElement) {
     node.before(slot);
     slots.set(id,slot);
   }
-  host.append(node);
+  host.insertBefore(node,before);
+}
+
+async function closeAllWindows(button: HTMLButtonElement) {
+  if (button.disabled) return;
+  // Snapshot before prompting so new dialogs and embedded UI stay open.
+  const windows = new Set([
+    ...Object.values(ui.windows).filter(app => app.rendered && app.options.popOut !== false),
+    ...Array.from(foundry.applications.instances.values()).filter(app => app.rendered && app.hasFrame),
+  ]);
+  if (!windows.size) return;
+  button.disabled = true;
+  try {
+    if (game.settings!.get(VT,"dockConfirmCloseAll") && !await foundry.applications.api.DialogV2.confirm({
+      window:{title:"Close all windows?"}, content:"<p>Close all open windows? Unsaved changes may be lost.</p>",
+      modal:true, rejectClose:false,
+    })) return;
+    // Normal close preserves app-specific prompts and avoids the Escape-only override.
+    const results = await Promise.allSettled([...windows].map(async app => {
+      if (app.rendered) await app.close();
+    }));
+    const failures = results.filter(result => result.status === "rejected");
+    if (failures.length) {
+      console.error(VT+" | Could not close all windows",failures);
+      ui.notifications?.warn("Some windows could not be closed.");
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function syncDockSoundboard(): void {
+  const menu = dock?.querySelector<HTMLElement>("#st-dock-soundboard");
+  if (!menu) return;
+  const show = game.settings!.get(VT,"dockSoundboard");
+  if (!show && menu.matches(":popover-open")) menu.hidePopover();
+  // Scene Tools sets the native popover target directly. Other modules share this host.
+  menu.parentElement?.querySelectorAll<HTMLButtonElement>(":scope > button").forEach(button => {
+    if (button.popoverTargetElement === menu) button.hidden = !show;
+  });
+}
+
+function dockActions(): HTMLElement {
+  const actions = document.createElement("div");
+  actions.className = "pvt-dock-actions";
+  const addButton = (label:string,icon:string) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ui-control";
+    button.title = label;
+    button.setAttribute("aria-label",label);
+    button.innerHTML = '<i class="fa-solid '+icon+'" aria-hidden="true"></i>';
+    actions.append(button);
+    return button;
+  };
+  const close = addButton("Close all windows","fa-rectangle-xmark");
+  close.addEventListener("click",()=>void closeAllWindows(close));
+  addButton("DockBar Settings","fa-gear").addEventListener("click",openDockOptions);
+  return actions;
 }
 let observedStats: Element | undefined;
 let stopStats: (() => void) | undefined;
@@ -169,8 +230,10 @@ function sync() {
     dock.className="themed";
     dock.setAttribute("aria-label","Bottom Dock Bar");
     dock.innerHTML='<div class="pvt-dock-start"><div class="pvt-dock-users"></div></div><div id="pvt-dock-combat"></div>';
+    dock.append(dockActions());
     (document.getElementById("interface") ?? document.body).append(dock);
     Hooks.callAll("pvtRenderDockButtons",dock.querySelector<HTMLElement>(".pvt-dock-start")!);
+    syncDockSoundboard();
     document.addEventListener("pointerdown",outside);
     document.addEventListener("keydown",escape);
     window.addEventListener("resize",schedulePosition);
@@ -190,7 +253,7 @@ function sync() {
   dock.style.setProperty("--pvt-macro-size",game.settings!.get(VT,"dockMacroSize")+"px");
   placeNative("players",dock.querySelector(".pvt-dock-users")!);
   attachPlayerButton();
-  placeNative("hotbar",dock);
+  placeNative("hotbar",dock,dock.querySelector(".pvt-dock-actions"));
   const hotbar=dock.querySelector<HTMLElement>("#hotbar");if(hotbar) syncDockMacros(hotbar);
   position();
 }
@@ -201,12 +264,17 @@ export function registerBottomDock() {
   settings.register(VT,"bottomDock",{name:"Enable Bottom Dock Bar",hint:"Dock players, combat portraits and macros along the bottom of the screen.",scope:"user" as NativeSettingScope,config:true,type:Boolean,default:false,onChange:sync});
   settings.register(VT,"dockMacroSize",{scope:"user" as NativeSettingScope,config:false,type:String,choices:sizes,default:"40",onChange:sync});
   settings.register(VT,"dockFullWidth",{scope:"user" as NativeSettingScope,config:false,type:Boolean,default:false,onChange:sync});
+  settings.register(VT,"dockConfirmCloseAll",{scope:"user" as NativeSettingScope,config:false,type:Boolean,default:true});
+  settings.register(VT,"dockSoundboard",{scope:"user" as NativeSettingScope,config:false,type:Boolean,default:true,onChange:syncDockSoundboard});
   settings.register(VT,"dockMigrated",{scope:"user" as NativeSettingScope,config:false,type:Boolean,default:false});
   class DockOptions extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2)<Record<string,unknown>> {
-    static override DEFAULT_OPTIONS={id:"pvt-dock-options",window:{title:"Bottom Dock Bar Options"},position:{width:400}};
+    static override DEFAULT_OPTIONS={id:"pvt-dock-options",window:{title:"DockBar Settings"},position:{width:400}};
     static override PARTS={content:{template:"modules/pneuma-visualtools/bottom-dock.hbs"}};
     protected override async _prepareContext() {
       return {sizes,macro:settings.get(VT,"dockMacroSize"),full:settings.get(VT,"dockFullWidth"),combat:hasCombat(),
+        confirmCloseAll:settings.get(VT,"dockConfirmCloseAll"),
+        hasSoundboard:!!game.user?.isGM && !!game.modules.get("pneuma-scenetools")?.active,
+        soundboard:settings.get(VT,"dockSoundboard"),
         portraits:settings.settings.get("pneuma-combattools.combatBarSize")?.choices,portrait:hasCombat()?settings.get(CT,"combatBarSize"):undefined};
     }
     protected override _attachPartListeners(part:string,root:HTMLElement,options:object) {
@@ -216,11 +284,17 @@ export function registerBottomDock() {
         if(field.name==="macro") await settings.set(VT,"dockMacroSize",field.value);
         if(field.name==="portrait" && hasCombat()) await settings.set(CT,"combatBarSize",field.value);
         if(field.name==="full") await settings.set(VT,"dockFullWidth",field.checked);
+        if(field.name==="confirmCloseAll") await settings.set(VT,"dockConfirmCloseAll",field.checked);
+        if(field.name==="soundboard") await settings.set(VT,"dockSoundboard",field.checked);
       });
       root.querySelector("button")!.addEventListener("click",()=>void this.close());
     }
   }
-  settings.registerMenu(VT,"dockOptions",{name:"Bottom Dock Bar Options",label:"Options",hint:"Set macro and portrait sizes and dock width.",icon:"fas fa-sliders",type:DockOptions,restricted:false});
+  openDockOptions=()=>{
+    const app = foundry.applications.instances.get(DockOptions.DEFAULT_OPTIONS.id) ?? new DockOptions();
+    void app.render({force:true});
+  };
+  settings.registerMenu(VT,"dockOptions",{name:"Bottom Dock Bar Options",label:"Options",hint:"Set sizes, dock width and whether to confirm closing all windows.",icon:"fas fa-sliders",type:DockOptions,restricted:false});
   Hooks.once("ready",async()=>{
     if(hasCombat() && !settings.get(VT,"dockMigrated")) {
       if(settings.get(CT,"combatBarDock")==="bottom-docked" && !settings.get(VT,"bottomDock")) {

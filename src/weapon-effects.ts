@@ -4,6 +4,7 @@ import {playWeaponEffect,attackAmmoColor,setWeaponVolume,stopWeaponAudio,unlockW
 import {createWeaponLight,registerWeaponLightCleanup,weaponLightAuthority} from './weapon-light.js';
 import {weaponLightProfile,weaponLightConfig,attackBlastRadius} from './weapon-light-config.js';
 import {registerWeaponLightSettings} from './weapon-light-settings.js';
+import {WeaponEffectSettings} from './weapon-effect-settings.js';
 const MODULE='pneuma-visualtools';
 declare global {interface SettingConfig {
  'pneuma-visualtools.weaponAnimations':boolean;
@@ -66,13 +67,14 @@ export function registerWeaponEffects():void {
  const stopPlayback=()=>{for(const end of [...active.keys()])end()};
  const stop=()=>{stopPlayback();stopWeaponAudio()};
  const resume=()=>{if(ready&&!document.hidden&&canvas?.ready)for(const message of resumable.values())run(message,true)};
- game.settings!.register(MODULE,'weaponAnimations',{name:'Show attack effects',hint:'Animate newly resolved Combat Tools attacks, area attacks, grapples, and netrunning actions on the current scene. Respects message visibility and reduced motion.',scope:"user" as NativeSettingScope,config:true,type:Boolean,default:true,onChange:(enabled:boolean)=>{
-  stopPlayback();
+ game.settings!.register(MODULE,'weaponAnimations',{name:'Attack Effect',hint:'Play attack animations and sounds on this client. Respects message visibility and reduced motion.',scope:"user" as NativeSettingScope,config:true,type:Boolean,default:true,onChange:(enabled:boolean)=>{
+  stop();
   if(enabled)resume();
  }});
- game.settings!.register(MODULE,'weaponSounds',{name:'Play attack sounds',hint:'Local attack and impact sounds for visible actions. Browser audio unlocks after your first click or keypress. Independent of attack visuals.',scope:"user" as NativeSettingScope,config:true,type:Boolean,default:true,onChange:(enabled:boolean)=>{if(!enabled)stopWeaponAudio()}});
- game.settings!.register(MODULE,'weaponVolume',{name:'Attack sound volume',hint:'Local effects volume; does not change playlist volume.',scope:"user" as NativeSettingScope,config:true,type:Number,default:35,range:{min:0,max:100,step:1},onChange:(value:number)=>setWeaponVolume(value/100)});
- game.settings!.register(MODULE,'weaponIntensity',{name:'Attack visual intensity',hint:'Opacity of attack effects.',scope:"user" as NativeSettingScope,config:true,type:Number,default:80,range:{min:10,max:100,step:5},onChange:(value:number)=>{
+ game.settings!.registerMenu(MODULE,'weaponEffectMenu',{name:'Attack effect settings',label:'Configure effects',hint:'Adjust visual intensity, attack sounds and volume.',icon:'fas fa-sliders',type:WeaponEffectSettings,restricted:false});
+ game.settings!.register(MODULE,'weaponSounds',{name:'Play attack sounds',scope:"user" as NativeSettingScope,config:false,type:Boolean,default:true,onChange:(enabled:boolean)=>{if(!enabled)stopWeaponAudio()}});
+ game.settings!.register(MODULE,'weaponVolume',{name:'Attack sound volume',scope:"user" as NativeSettingScope,config:false,type:Number,default:35,range:{min:0,max:100,step:1},onChange:(value:number)=>setWeaponVolume(value/100)});
+ game.settings!.register(MODULE,'weaponIntensity',{name:'Attack visual intensity',scope:"user" as NativeSettingScope,config:false,type:Number,default:80,range:{min:10,max:100,step:5},onChange:(value:number)=>{
   const opacity=String(Math.max(0,Math.min(1,value/100)));
   document.querySelectorAll<HTMLCanvasElement>('canvas.pneuma-weapon-effects').forEach(layer=>{layer.style.opacity=opacity});
  }});
@@ -90,7 +92,7 @@ export function registerWeaponEffects():void {
    const source=token(effect.source),target=effect.target?token(effect.target):undefined;
    if(!source||source.document.parent?.id!==canvas.scene?.id||(!game.user?.isGM&&source.document.hidden)||(effect.target&&(!target||(!game.user?.isGM&&target.document.hidden)))||(effect.scene&&effect.scene!==canvas.scene?.id))continue;
    if(!target&&!effect.point)continue;
-   const visuals=game.settings!.get(MODULE,'weaponAnimations'),sound=game.settings!.get(MODULE,'weaponSounds');if((!visuals&&!sound&&!weaponLightAuthority())||active.size>=8)continue;
+   const visuals=game.settings!.get(MODULE,'weaponAnimations'),sound=visuals&&game.settings!.get(MODULE,'weaponSounds');if((!visuals&&!weaponLightAuthority())||active.size>=8)continue;
    if(replay&&!visuals)continue;
    let weapon=effect.weapon,ammo=effect.ammo;
    // Combat Tools hides NPC weapon names only; saved weapon categories remain public.
@@ -153,7 +155,7 @@ export function registerWeaponEffects():void {
   }
  }
  Hooks.once('ready',()=>{for(const message of game.messages??[]){index(message);for(const effect of actionEffects(message.id??'',message.flags,message.content??''))remember(effect.key);}ready=true;resume();
-  const unlock=()=>{if(game.settings!.get(MODULE,'weaponSounds'))void unlockWeaponAudio().catch(()=>{})};document.addEventListener('pointerdown',unlock);document.addEventListener('keydown',unlock);
+  const unlock=()=>{if(game.settings!.get(MODULE,'weaponAnimations')&&game.settings!.get(MODULE,'weaponSounds'))void unlockWeaponAudio().catch(()=>{})};document.addEventListener('pointerdown',unlock);document.addEventListener('keydown',unlock);
  });
  Hooks.on('createChatMessage',(message:ChatMessage)=>run(message));Hooks.on('updateChatMessage',(message:ChatMessage)=>run(message,true));
  // A removed gameplay marker must also remove its cached screen-space effect.
