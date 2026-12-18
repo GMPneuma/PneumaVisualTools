@@ -44,9 +44,9 @@ Edit source under `src/`; never edit generated output.
 
 For a local v13 installation, extract `release/pneuma-visualtools.zip` into `Data/modules/pneuma-visualtools/` and enable the module in a Cyberpunk RED world.
 
-The [v13 installation feed](https://raw.githubusercontent.com/GMPneuma/PneumaVisualTools/foundry-v13-feed/module.json) becomes available with the first published v13 prerelease. Foundry v12 uses its [existing installation feed](https://github.com/GMPneuma/PneumaVisualTools/releases/latest/download/module.json).
+Install the current build from the [v13 installation feed](https://raw.githubusercontent.com/GMPneuma/PneumaVisualTools/foundry-v13-feed/module.json). For Foundry v12, use the [1.0.2 manifest](https://github.com/GMPneuma/PneumaVisualTools/releases/download/v1.0.2/module.json).
 
-To publish an approved v13 build, upload the verified ZIP and its sibling `module.json` from `release/` to the GitHub prerelease tagged `v13-<package version>` with `--prerelease --latest=false`. After verifying both published assets, copy that same manifest to the root of the `foundry-v13-feed` branch.
+Publish the verified ZIP and its sibling `module.json` from `release/` as a stable GitHub release tagged `v13-<package version>` with `--latest`. After verifying both published assets, copy that same manifest to the root of the `foundry-v13-feed` branch.
 
 ## UI Tweaks
 
