@@ -1,3 +1,4 @@
+import {bindSettingsSave} from './settings-save.js';
 const EFFECT_SETTINGS_MODULE='pneuma-visualtools';
 
 export class WeaponEffectSettings extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2)<Record<string,unknown>> {
@@ -26,6 +27,7 @@ export class WeaponEffectSettings extends foundry.applications.api.HandlebarsApp
   }
   protected override _attachPartListeners(partId:string,root:HTMLElement,options:object){
     super._attachPartListeners(partId,root,options);
+    bindSettingsSave(root);
     const sound=root.querySelector<HTMLInputElement>('[name="weaponSounds"]')!;
     const volume=root.querySelector<HTMLElement>('[data-volume]')!;
     const sync=()=>{

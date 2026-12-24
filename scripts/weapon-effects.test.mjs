@@ -38,7 +38,7 @@ try{
    game.messages.push(historical);
   }
  });
- const parts=await Promise.all(['weapon-effect-player','weapon-effect-events','weapon-light-config','weapon-light-settings','weapon-effect-settings','weapon-light','weapon-effects'].map(async file=>(await readFile(new URL('../dist/'+file+'.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')));
+ const parts=await Promise.all(['settings-save','weapon-effect-player','weapon-effect-events','weapon-light-config','weapon-light-settings','weapon-effect-settings','weapon-light','weapon-effects'].map(async file=>(await readFile(new URL('../dist/'+file+'.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')));
  await page.addScriptTag({content:parts.join('\n')+'\nwindow.playEffect=playWeaponEffect;window.allWeapons=weaponProfiles;window.stopAudio=stopWeaponAudio;window.activeSounds=()=>nodes.size;registerWeaponEffects();'});
  const effectTemplate=await readFile(new URL('../dist/weapon-effect-settings.hbs',import.meta.url),'utf8');
  const preferences=await page.evaluate(async template=>{

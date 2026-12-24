@@ -1,4 +1,5 @@
 import type { NativeSettingScope } from './user-scope.js';
+import {bindSettingsSave} from './settings-save.js';
 
 const MODULE = 'pneuma-visualtools';
 const ENABLED = 'tokenArtHoverEnabled';
@@ -12,12 +13,14 @@ const modes = {
 } as const;
 type Mode = keyof typeof modes;
 type Point = { x: number; y: number };
+const sizes = ['Small', 'Medium', 'Large'] as const;
+type FrameSize = typeof sizes[number];
 
 declare global {
   interface SettingConfig {
     'pneuma-visualtools.tokenArtHoverEnabled': boolean;
     'pneuma-visualtools.tokenArtHoverMode': Mode;
-    'pneuma-visualtools.tokenArtHoverPosition': Partial<Point>;
+    'pneuma-visualtools.tokenArtHoverPosition': Partial<Point> & {size?: FrameSize};
   }
 }
 
@@ -92,8 +95,10 @@ function showArt(token: Token): void {
       const [width,height] = media instanceof HTMLVideoElement
         ? [media.videoWidth, media.videoHeight] : [media.naturalWidth, media.naturalHeight];
       panel.style.setProperty('--pvt-art-ratio', String(width && height ? width / height : 3 / 4));
+      const saved = game.settings!.get(MODULE, POSITION);
+      panel.dataset.size = saved.size ?? 'Medium';
       panel.hidden = false;
-      positionFrame();
+      positionFrame(saved);
     }, {once: true});
     media.addEventListener('error', () => { if (current()) load(index + 1); }, {once: true});
     if (media instanceof HTMLVideoElement) {
@@ -128,7 +133,7 @@ function cancelHotkeyGesture(): void {
   tapWindow = pressedAt = undefined;
 }
 
-function moveFrame(trigger?: HTMLElement): void {
+function configureFrame(trigger?: HTMLElement): void {
   if (placement) {
     frame?.querySelector<HTMLButtonElement>('.pvt-art-grip')?.focus();
     return;
@@ -136,14 +141,29 @@ function moveFrame(trigger?: HTMLElement): void {
   cancelHotkeyGesture();
   hideArt();
   const panel = getFrame();
+  const saved = game.settings!.get(MODULE, POSITION);
+  let size = saved.size ?? 'Medium';
+  let anchor: Partial<Point> = saved;
   panel.dataset.placing = 'true';
+  panel.dataset.size = size;
   panel.innerHTML = `<button type="button" class="pvt-art-grip" aria-label="Move frame with the pointer or arrow keys"><i class="fa-solid fa-grip-lines" aria-hidden="true"></i> Move Frame</button>
     <i class="fa-regular fa-image pvt-art-placeholder" aria-hidden="true"></i>
+    <div class="pvt-art-sizes" role="group" aria-label="Frame size">
+      ${sizes.map(label => `<button type="button" aria-pressed="${label === size}">${label}</button>`).join('')}
+    </div>
     <div class="pvt-art-actions"><button type="button" data-cancel>Cancel</button><button type="button" data-save>Save</button></div>`;
   panel.hidden = false;
-  placement = positionFrame();
+  placement = positionFrame(anchor);
   const grip = panel.querySelector<HTMLButtonElement>('.pvt-art-grip')!;
   const save = panel.querySelector<HTMLButtonElement>('[data-save]')!;
+  const buttons = panel.querySelectorAll<HTMLButtonElement>('.pvt-art-sizes button');
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    if (!placement || save.disabled) return;
+    size = sizes[index]!;
+    panel.dataset.size = size;
+    buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+    placement = positionFrame(anchor);
+  }));
   let drag: {pointerId: number; x: number; y: number} | undefined;
   const finish = () => {
     placement = undefined;
@@ -160,21 +180,23 @@ function moveFrame(trigger?: HTMLElement): void {
   };
   window.addEventListener('keydown', escape, true);
   grip.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag || !placement) return;
+    if (event.button !== 0 || drag || !placement || save.disabled) return;
     drag = {pointerId: event.pointerId, x: event.clientX - placement.x, y: event.clientY - placement.y};
     grip.setPointerCapture(event.pointerId);
   });
   grip.addEventListener('pointermove', event => {
-    if (drag?.pointerId === event.pointerId) placement = positionFrame({x:event.clientX - drag.x,y:event.clientY - drag.y});
+    if (drag?.pointerId === event.pointerId && !save.disabled) {
+      anchor = placement = positionFrame({x:event.clientX - drag.x,y:event.clientY - drag.y});
+    }
   });
   grip.addEventListener('lostpointercapture', () => { drag = undefined; });
   grip.addEventListener('keydown', event => {
     const direction: Record<string, [number, number]> = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
     const step = direction[event.key];
-    if (!step || !placement) return;
+    if (!step || !placement || save.disabled) return;
     event.preventDefault();
     event.stopPropagation();
-    placement = positionFrame({x:placement.x + step[0]*10,y:placement.y + step[1]*10});
+    anchor = placement = positionFrame({x:placement.x + step[0]*10,y:placement.y + step[1]*10});
   });
   const cancel = panel.querySelector<HTMLButtonElement>('[data-cancel]')!;
   cancel.onclick = finish;
@@ -182,11 +204,11 @@ function moveFrame(trigger?: HTMLElement): void {
     if (!placement) return;
     save.disabled = cancel.disabled = true;
     try {
-      await game.settings!.set(MODULE, POSITION, placement);
+      await game.settings!.set(MODULE, POSITION, {...placement, size});
       finish();
     } catch (error) {
-      console.error(`${MODULE} | Could not save token art frame position`, error);
-      ui.notifications?.error('Could not save the token art frame position.');
+      console.error(`${MODULE} | Could not save token art frame`, error);
+      ui.notifications?.error('Could not save the token art frame size and position.');
       save.disabled = cancel.disabled = false;
     }
   };
@@ -217,23 +239,24 @@ export function registerTokenArtHover(): void {
     protected override async _prepareContext() { return {choices:modes, mode:settings.get(MODULE,MODE)}; }
     protected override _attachPartListeners(part:string,root:HTMLElement,options:object): void {
       super._attachPartListeners(part,root,options);
-      const move = root.querySelector<HTMLButtonElement>('[data-pvt-move-art-frame]');
-      move?.addEventListener('click', () => moveFrame(move));
+      bindSettingsSave(root);
+      const configure = root.querySelector<HTMLButtonElement>('[data-pvt-configure-art-frame]');
+      configure?.addEventListener('click', () => configureFrame(configure));
     }
   }
   settings.registerMenu(MODULE, 'tokenArtHoverSettings', {
-    name:'Token Art Hover Settings', label:'Settings', hint:'Choose the hover mode and move the frame.',
+    name:'Token Art Hover Settings', label:'Settings', hint:'Choose the hover mode, frame size and position.',
     icon:'fa-solid fa-image', type:TokenArtHoverSettings, restricted:false,
   });
   game.keybindings!.register(MODULE, 'viewTokenArt', {
-    name: 'View token art', hint: 'Hold to view or tap to toggle according to your hover mode. Double-tap to move the frame.',
+    name: 'View token art', hint: 'Hold to view or tap to toggle according to your hover mode. Double-tap to resize or move the frame.',
     editable: [{key:'KeyV'}], repeat: false,
     onDown: () => {
       if (placement || !settings.get(MODULE, ENABLED) || !canvas?.ready || !canvas.tokens?.active) return false;
       if (pressedAt !== undefined) return true;
       if (tapWindow !== undefined) {
         const focused = document.activeElement;
-        moveFrame(focused instanceof HTMLElement ? focused : undefined);
+        configureFrame(focused instanceof HTMLElement ? focused : undefined);
         return true;
       }
       pressedAt = performance.now();

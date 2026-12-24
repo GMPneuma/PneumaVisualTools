@@ -1,8 +1,10 @@
 # Implemented Features
 
+- Token Art Hover, Chat Dice Sets, attack effects and flash lighting submit Save or Apply through Foundry even if another listener cancels the click. Hidden invalid fields trigger an error.
+
 - Token and screen effects ignore user updates that carry only NET requests or replies. Character and permission changes still refresh effects.
 
-- **Token Art Hover** has its own settings section with an enable switch and a **Settings** button. It shows actor art for visible tokens and falls back to token art. The frame fits the artwork's aspect ratio. Choose **Always Show on Hover** (default), **Hold Hotkey to View**, or **Use Hotkey to Toggle Always Mode**. The default key is **V**, rebindable in Configure Controls. Double-tap the hotkey or use **Move Frame** to save a position per user.
+- **Token Art Hover** has its own settings section with an enable switch and a **Settings** button. It shows actor art for visible tokens and falls back to token art. The frame fits the artwork's aspect ratio. Choose **Always Show on Hover** (default), **Hold Hotkey to View**, or **Use Hotkey to Toggle Always Mode**. The default key is **V**, rebindable in Configure Controls. Double-tap the hotkey or click **Configure** to move the preview and choose **Small** (180 × 240), **Medium** (240 × 320, default) or **Large** (360 × 480). Save stores the size and position together for your user.
 
 - The canvas theme styles standalone NetSpace action menus through the same menu classes used by the Combat Tools token HUD.
 

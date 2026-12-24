@@ -45,7 +45,9 @@ try {
     hooks.renderChatMessageHTML({},card);
     if(card.classList.contains('pvt-chat-dice')||card.querySelector('img').dataset.pvtDieOriginal)throw Error('Unskinned card received dice');
   });
-  const settingsSource=(await readFile(new URL('../dist/chat-dice-settings.js',import.meta.url),'utf8')).replace(/^import .*;\s*/m,'const {customDicePath,diceFiles,diceSets,refreshChatDice}=window.diceAPI;\n');
+  const settingsSource=(await readFile(new URL('../dist/settings-save.js',import.meta.url),'utf8'))+
+    '\nconst {customDicePath,diceFiles,diceSets,refreshChatDice}=window.diceAPI;\n'+
+    (await readFile(new URL('../dist/chat-dice-settings.js',import.meta.url),'utf8')).replace(/^import .*;\s*/gm,'');
   await page.addScriptTag({type:'module',content:settingsSource+'\nwindow.ChatDiceSettings=ChatDiceSettings;registerChatDiceMenu();'});
   await page.waitForFunction(()=>!!window.ChatDiceSettings);
   await page.evaluate(()=>{

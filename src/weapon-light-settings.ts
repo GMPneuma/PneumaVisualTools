@@ -1,4 +1,5 @@
 import {currentFlashSettings,flashProfiles,normalizeFlashSettings} from './weapon-light-config.js';
+import {bindSettingsSave} from './settings-save.js';
 
 export class WeaponLightSettings extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2)<Record<string,unknown>> {
  static override DEFAULT_OPTIONS = {
@@ -13,6 +14,7 @@ export class WeaponLightSettings extends foundry.applications.api.HandlebarsAppl
  }
  protected override _attachPartListeners(partId:string,root:HTMLElement,options:object){
   super._attachPartListeners(partId,root,options);
+  bindSettingsSave(root);
   const match=root.querySelector<HTMLInputElement>('[name="matchAmmo"]');
   const sync=()=>root.querySelectorAll<HTMLElement>('[data-flash-color]').forEach(group=>{group.inert=!!match?.checked;group.style.opacity=match?.checked?'.5':'';});
   match?.addEventListener('change',sync);sync();

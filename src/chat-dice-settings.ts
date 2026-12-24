@@ -1,4 +1,5 @@
 import {customDicePath, diceFiles, diceSets, refreshChatDice, type DiceSet} from './chat-dice.js';
+import {bindSettingsSave} from './settings-save.js';
 const MODULE = 'pneuma-visualtools';
 
 export class ChatDiceSettings extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2)<Record<string, unknown>> {
@@ -18,6 +19,7 @@ export class ChatDiceSettings extends foundry.applications.api.HandlebarsApplica
   }
   protected override _attachPartListeners(partId: string, root: HTMLElement, options: object) {
     super._attachPartListeners(partId, root, options);
+    bindSettingsSave(root);
     const status = root.querySelector<HTMLElement>('[data-status]')!;
     const readSet = (): DiceSet => {
       const name = root.querySelector<HTMLInputElement>('[name="setName"]')!.value.trim();

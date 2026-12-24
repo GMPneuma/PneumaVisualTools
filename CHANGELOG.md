@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.7 - 2026-12-24
+
+- Choose one of three Token Art Hover frame sizes and move the preview using Configure or a double-tap of the assigned hotkey.
+- Fix Save and Apply in Token Art Hover, Chat Dice Sets, attack effects and flash lighting settings. Report validation errors for hidden fields.
+
 ## 2.0.6 - 2026-12-24
 
 - Add Token Art Hover with a movable frame that fits the artwork. Visible tokens show actor art with token art as the fallback.

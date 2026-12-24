@@ -34,7 +34,8 @@ try {
     window.mode = value => game.settings.set('pneuma-visualtools','tokenArtHoverMode',value);
     window.tap = () => {keybind.onDown();keybind.onUp();};
   });
-  const source = (await readFile('dist/token-art-hover.js','utf8')).replace('export function','function');
+  const source = (await readFile('dist/settings-save.js','utf8')).replace('export function','function')
+    + '\n' + (await readFile('dist/token-art-hover.js','utf8')).replace(/^import .*;\s*/gm,'').replace('export function','function');
   await page.addScriptTag({content:source+'\nregisterTokenArtHover();'});
   assert.deepEqual(await page.evaluate(()=>keybind.editable),[{key:'KeyV'}]);
   assert.deepEqual(await page.evaluate(()=>Object.keys(settings.get('tokenArtHoverMode').choices)),['hover','hold','toggle']);
@@ -79,7 +80,15 @@ try {
   await panel.waitFor({state:'hidden'});
   await page.evaluate(()=>leave());
 
-  const move = page.getByRole('button',{name:'Move Frame',exact:true});
+  const configure = page.getByRole('button',{name:'Configure',exact:true});
+  const sizes = panel.getByRole('group',{name:'Frame size'});
+  const chooseSize = async (name,width,height) => {
+    await sizes.getByRole('button',{name,exact:true}).click();
+    assert.deepEqual(await sizes.getByRole('button',{pressed:true}).allTextContents(),[name]);
+    const bounds = await panel.boundingBox();
+    assert.deepEqual([bounds.width,bounds.height],[width,height]);
+    assert.equal(await sizes.evaluate(group=>[...group.children].every(button=>button.scrollWidth<=button.clientWidth)),true);
+  };
   const grip = panel.getByRole('button',{name:/Move frame with/});
   for (const mode of ['hover','hold','toggle']) {
     await page.evaluate(async value=>{await window.mode(value);tap();tap();},mode);
@@ -98,6 +107,10 @@ try {
   assert.equal(await panel.isVisible(),false);
   await page.evaluate(()=>game.settings.set('pneuma-visualtools','tokenArtHoverEnabled',true));
   await page.evaluate(()=>{leave();tap();tap();});
+  assert.deepEqual(await sizes.getByRole('button',{pressed:true}).allTextContents(),['Medium']);
+  await chooseSize('Large',360,480);
+  await chooseSize('Small',180,240);
+  await chooseSize('Medium',240,320);
   const box = await grip.boundingBox();
   await page.mouse.move(box.x + 18,box.y + 10);
   await page.mouse.down();
@@ -105,7 +118,7 @@ try {
   await page.mouse.up();
   await panel.getByRole('button',{name:'Save',exact:true}).click();
   await panel.waitFor({state:'hidden'});
-  assert.deepEqual(await page.evaluate(()=>values.get('tokenArtHoverPosition')),{x:174,y:203});
+  assert.deepEqual(await page.evaluate(()=>values.get('tokenArtHoverPosition')),{x:174,y:203,size:'Medium'});
   await page.evaluate(async()=>{await mode('hover');enter();});
   await showing('tokenArt');
   assert.deepEqual(await panel.boundingBox(),{x:174,y:203,width:240,height:125});
@@ -121,21 +134,48 @@ try {
     form.innerHTML = template.replace('{{selectOptions choices selected=mode}}',options);
     document.body.append(form);
     app._attachPartListeners('content',form,{});
+    form.querySelector('[type="submit"]').addEventListener('click',event=>event.preventDefault());
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       await menu.type.DEFAULT_OPTIONS.form.handler(event,form,{object:Object.fromEntries(new FormData(form))});
     });
   },await readFile('dist/token-art-hover-settings.hbs','utf8'));
   assert.equal(await page.getByLabel('Hover Mode').inputValue(),'hover');
-  await move.click();
+  await page.evaluate(()=>values.set('tokenArtHoverPosition',{x:174,y:203}));
+  await configure.click();
+  assert.deepEqual(await sizes.getByRole('button',{pressed:true}).allTextContents(),['Medium']);
+  await chooseSize('Large',360,480);
   await grip.press('ArrowRight');
   assert.equal((await panel.boundingBox()).x,184);
   await grip.press('Escape');
   assert.deepEqual(await page.evaluate(()=>values.get('tokenArtHoverPosition')),{x:174,y:203});
   await panel.waitFor({state:'hidden'});
+  await configure.click();
+  await chooseSize('Small',180,240);
+  await grip.press('ArrowRight');
+  await panel.getByRole('button',{name:'Save',exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>values.get('tokenArtHoverPosition')),{x:184,y:203,size:'Small'});
+  await page.evaluate(()=>{leave();enter();});
+  await showing('tokenArt');
+  assert.deepEqual(await panel.boundingBox(),{x:184,y:203,width:180,height:95});
+  await page.evaluate(()=>{leave();tap();tap();});
+  assert.deepEqual(await sizes.getByRole('button',{pressed:true}).allTextContents(),['Small']);
+  await chooseSize('Large',360,480);
+  await panel.getByRole('button',{name:'Cancel'}).click();
+  assert.deepEqual(await page.evaluate(()=>values.get('tokenArtHoverPosition')),{x:184,y:203,size:'Small'});
+  await configure.click();
+  await chooseSize('Large',360,480);
+  await panel.getByRole('button',{name:'Save',exact:true}).click();
+  await page.evaluate(()=>{token.actor.img=actorArt;enter();});
+  await showing('actorArt');
+  assert.deepEqual(await panel.boundingBox(),{x:184,y:203,width:245,height:480});
+  await page.setViewportSize({width:220,height:340});
+  await page.waitForFunction(()=>document.querySelector('#pvt-token-art-hover').getBoundingClientRect().y===12);
+  assert.deepEqual(await panel.boundingBox(),{x:45,y:12,width:163,height:316});
+  await page.setViewportSize({width:900,height:700});
   await page.getByLabel('Hover Mode').selectOption('hold');
   await page.locator('form').getByRole('button',{name:'Save',exact:true}).click();
   assert.equal(await page.evaluate(()=>values.get('tokenArtHoverMode')),'hold');
   await page.evaluate(()=>hooks.get('canvasTearDown')());
-  console.log('Verified token art fallback, three hover modes, visibility, and movable frame placement.');
+  console.log('Verified token art fallback, three hover modes, visibility, frame sizing, placement, save and cancel.');
 } finally { await browser.close(); }
