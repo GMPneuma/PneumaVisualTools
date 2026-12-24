@@ -6,22 +6,22 @@ await page.evaluate(()=>{window.Hooks={on:(_name,handler)=>window.renderSettings
 await page.addScriptTag({content:(await readFile(new URL('../dist/settings-layout.js',import.meta.url),'utf8')).replace(/export /g,'')});
 await page.evaluate(()=>{
  const form=document.querySelector('form');
- for(const key of ['actorHeaderButtons','hideNotificationInput','notificationLimit','notificationDuration','simplifiedTokenProperties','weaponEffectMenu','weaponLightMenu','tokenEffects','fixEscapeKey','effectsPreview','screenEffects','expandSidebarOnLoad']){
+ for(const key of ['actorHeaderButtons','hideNotificationInput','notificationLimit','notificationDuration','simplifiedTokenProperties','weaponEffectMenu','weaponLightMenu','tokenEffects','fixEscapeKey','effectsPreview','screenEffects','expandSidebarOnLoad','tokenArtHoverSettings','tokenArtHoverEnabled']){
    const row=document.createElement('div');row.className='form-group';
-   row.innerHTML=key.endsWith('Menu')?'<button data-key="pneuma-visualtools.'+key+'">Configure</button>':key==='effectsPreview'?'<button data-key="pneuma-visualtools.effectsPreview">Preview effects</button>':'<input type="checkbox" name="pneuma-visualtools.'+key+'">';
+   row.innerHTML=key.endsWith('Menu')||key==='tokenArtHoverSettings'?'<button data-key="pneuma-visualtools.'+key+'">Configure</button>':key==='effectsPreview'?'<button data-key="pneuma-visualtools.effectsPreview">Preview effects</button>':'<input type="checkbox" name="pneuma-visualtools.'+key+'" '+(key==='tokenArtHoverEnabled'?'checked':'')+'>';
    form.append(row);
  }
 });
 await page.evaluate(()=>{registerVisualSettings();renderSettings({},document.querySelector('form'));renderSettings({},document.querySelector('form'));});
-assert.equal(await page.locator('form > fieldset[data-pvt-settings-master]').count(),4);
+assert.equal(await page.locator('form > fieldset[data-pvt-settings-master]').count(),5);
 assert.equal(await page.locator('form fieldset .form-group').count(),0);
-assert.equal(await page.locator('form > .form-group').count(),17);
+assert.equal(await page.locator('form > .form-group').count(),19);
 assert.equal(await page.locator('[data-pvt-settings-master="chatCards"] + .form-group').first().locator('input').getAttribute('name'),'pneuma-visualtools.chatCards');
 await page.locator('[name="pneuma-visualtools.chatFallbackImage"]').fill('picked.webp');
 await page.locator('[name="pneuma-visualtools.chatCards"]').uncheck();assert.equal(await page.locator('[name="pneuma-visualtools.chatFallbackImage"]').evaluate(input=>input.closest('.form-group').inert),true);
 assert.equal(await page.evaluate(()=>new FormData(document.querySelector('form')).get('pneuma-visualtools.chatFallbackImage')),'picked.webp');
 await page.locator('[name="pneuma-visualtools.chatCards"]').check();assert.equal(await page.locator('[name="pneuma-visualtools.chatFallbackImage"]').evaluate(input=>input.closest('.form-group').inert),false);
-for(const [heading,keys] of [['Attack Visuals',['weaponAnimations','weaponEffectMenu','weaponLighting','weaponLightMenu']],['UI Tweaks',['expandSidebarOnLoad','fixEscapeKey','simplifiedTokenProperties','actorHeaderButtons','hideNotificationInput','notificationLimit','notificationDuration']],['Effects',['screenEffects','tokenEffects','effectsPreview']]]){
+for(const [heading,keys] of [['Attack Visuals',['weaponAnimations','weaponEffectMenu','weaponLighting','weaponLightMenu']],['UI Tweaks',['expandSidebarOnLoad','fixEscapeKey','simplifiedTokenProperties','actorHeaderButtons','hideNotificationInput','notificationLimit','notificationDuration']],['Token Art Hover',['tokenArtHoverEnabled','tokenArtHoverSettings']],['Effects',['screenEffects','tokenEffects','effectsPreview']]]){
  const members=await page.getByText(heading,{exact:true}).evaluate(legend=>{
    const rows=[];let row=legend.parentElement.nextElementSibling;
    while(row?.matches('.form-group')){const el=row.firstElementChild;rows.push([el.name || el.dataset.key,row.inert]);row=row.nextElementSibling;}
@@ -29,6 +29,8 @@ for(const [heading,keys] of [['Attack Visuals',['weaponAnimations','weaponEffect
  });
  assert.deepEqual(members,keys.map(key=>['pneuma-visualtools.'+key,false]));
 }
+await page.locator('[name="pneuma-visualtools.tokenArtHoverEnabled"]').uncheck();
+assert.equal(await page.locator('[data-key="pneuma-visualtools.tokenArtHoverSettings"]').evaluate(e=>e.parentElement.inert),true);
 await page.locator('[name="pneuma-visualtools.weaponAnimations"]').uncheck();
 assert.equal(await page.locator('[data-key="pneuma-visualtools.weaponEffectMenu"]').evaluate(e=>e.parentElement.inert),true);
 assert.equal(await page.locator('[data-key="pneuma-visualtools.weaponLightMenu"]').evaluate(e=>e.parentElement.inert),false);

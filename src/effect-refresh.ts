@@ -1,4 +1,29 @@
 import {actorEffectSnapshot,withActorEffectSnapshots} from './actor-effect-snapshot.js';
+
+/** NET commands travel as User flags. Keep mixed and unknown updates observable. */
+function netCommandOnly(changes?: object): boolean {
+  let found = false;
+  function visit(data: object, prefix = ""): boolean {
+    return Object.entries(data).every(([key, value]) => {
+      const path = prefix + key;
+      if (path === "_id") return true;
+      if (path === "flags.pneuma-nettools.request" || path === "flags.pneuma-nettools.reply") {
+        found = true;
+        return true;
+      }
+      return (path === "flags" || path === "flags.pneuma-nettools") &&
+        !!value && typeof value === "object" && visit(value, path + ".");
+    });
+  }
+  return !!changes && visit(changes) && found;
+}
+
+export function watchEffectUser(sync: (user: User) => void): void {
+  Hooks.on('updateUser', (user, changes) => {
+    if (!netCommandOnly(changes)) sync(user);
+  });
+}
+
 /** Position and render-only updates do not change actor conditions. Unknown fields invalidate. */
 export function tokenEffectsChanged(changes:Record<string,unknown>):boolean {
  const visual=new Set(['x','y','elevation','rotation','width','height','texture','sort','locked','lockRotation','name','alpha','_regions']);

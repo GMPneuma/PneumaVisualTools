@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.6 - 2026-12-24
+
+- Add Token Art Hover with a movable frame that fits the artwork. Visible tokens show actor art with token art as the fallback.
+- Choose Always Show on Hover (default), hold to view or toggle with the hotkey. Double-tap V to move the frame. The key can be rebound.
+- Make playlist repeat status easier to see and improve the active movement icon in Pneuma Hub.
+- Skip unnecessary token and screen effect refreshes during NET activity.
+
+## 2.0.5 - 2026-12-19
+
+- Update v13 release and validation workflows for stable Latest publication.
+
 ## 2.0.4 - 2026-12-18
 
 - Add per-user chat notification controls and optional actor sheet title bar buttons under **UI Tweaks**. Keep compact chat above the bottom dock.

@@ -1,5 +1,9 @@
 # Implemented Features
 
+- Token and screen effects ignore user updates that carry only NET requests or replies. Character and permission changes still refresh effects.
+
+- **Token Art Hover** has its own settings section with an enable switch and a **Settings** button. It shows actor art for visible tokens and falls back to token art. The frame fits the artwork's aspect ratio. Choose **Always Show on Hover** (default), **Hold Hotkey to View**, or **Use Hotkey to Toggle Always Mode**. The default key is **V**, rebindable in Configure Controls. Double-tap the hotkey or use **Move Frame** to save a position per user.
+
 - The canvas theme styles standalone NetSpace action menus through the same menu classes used by the Combat Tools token HUD.
 
 - In **Bottom Dock Bar Options**, select **Match native macro buttons (60 px)** under Combat portrait size to use 60 px Combat Bar portraits with the updated v13 Combat Tools module.
@@ -80,8 +84,10 @@ Effects groups the independent screen and token toggles with the preview menu.
 
 - Combat Tools token HUD flyouts use the canvas theme for the panel and heading. Weapon names and action icons share a transparent resting surface and use the canvas hover fill and glow on interaction.
 - The canvas theme also applies to native UI buttons on the Combat Tools combat bar.
+- The active Combat Bar movement icon uses the Pneuma Hub accent in docked and floating layouts.
 - The Scene Tools Soundboard window uses the Canvas Controls theme for its frame and controls. Its launcher in Playlists follows the Sidebar theme.
 - Sidebar themes style directory actions, button links, tabs and chat controls while preserving native and assigned folder backgrounds.
+- Playlist track repeat uses the sidebar theme's active fill when on and a muted icon when off.
 - The Sidebar dropdown also offers Pneuma Hub, with navy panels, dark teal fields, pale text, teal borders and amber active controls. It can be copied independently of the canvas preset.
 - **Pneuma Hub** is a built-in canvas preset with navy panels, pale cyan icons, teal borders, cyan hover glow and amber selected controls. Transparency is 30% idle and 60% on hover. Customize a copy to adjust it.
 - Canvas controls include Pneuma Classic (v12), with translucent black buttons, solid black borders, and an orange accent (existing client accent choices are preserved). Create a canvas theme to adjust idle and hover background transparency independently (new themes start at 30% idle and 60% hover) and set an optional hover glow with a live preview.

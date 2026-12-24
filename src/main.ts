@@ -22,6 +22,7 @@ import {registerWeaponEffects} from './weapon-effects.js';
 import { registerTokenProperties } from './token-properties.js';
 import { registerSheetShortcuts } from './sheet-shortcuts.js';
 import { registerChatNotifications } from './chat-notifications.js';
+import { registerTokenArtHover } from './token-art-hover.js';
 const MODULE_ID = "pneuma-visualtools";
 
 Hooks.once("init", () => {
@@ -30,6 +31,7 @@ Hooks.once("init", () => {
   registerVisualSettings();
   registerSheetShortcuts();
   registerChatNotifications();
+  registerTokenArtHover();
   registerTokenProperties();
   registerQuickStyles();
   registerBottomDock();

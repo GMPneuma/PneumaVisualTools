@@ -88,6 +88,19 @@ Enhance the existing Cyberpsychosis visual effects. Specific visual changes rema
 
 After v13 support is released, provide an option to soften gun sounds when a gun has a suppressor.
 
+### BL-010 - Action-only chat notifications
+
+**Priority:** Low\
+**Status:** Idea
+
+Add an optional per-user mode for Foundry v13's chat notifications tray. Show a short summary and the available response buttons only when the current user has a pending action. Start with Pneuma cards such as **Evade**, **Take Hit**, and **Roll Defense**.
+
+**Done when**
+
+- [ ] A notification uses the existing action handlers and disappears when the action resolves or becomes unavailable.
+- [ ] The tray omits ordinary messages, completed results, and secondary controls such as dice expansion. The full Chat tab keeps its existing cards and history.
+- [ ] Verify GM and player visibility, late-arriving actions, and resolution in both clients. Use explicit pending-action markers from the source modules.
+
 ## Done or dropped
 
 ### BL-003 - Decide ownership of combat header rendering

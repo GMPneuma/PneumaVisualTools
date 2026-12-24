@@ -1,4 +1,4 @@
-import {frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged} from './effect-refresh.js';
+import {watchEffectUser,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged} from './effect-refresh.js';
 import {createHumanityOverlay, type HumanityStage} from './humanity-overlay.js';
 const MODULE='pneuma-visualtools';
 export function humanityStage(value:unknown):HumanityStage|undefined {
@@ -21,7 +21,8 @@ export function registerHumanityEffects():void {
  Hooks.on('pneumaVisualToolsScreenEffectsChanged',sync);
  watchScreenTokenVisibility(sync);
  Hooks.once('ready',()=>{ready=true;sync();});
- for(const hook of ['controlToken','deleteToken','updateActor','updateUser','canvasReady','createActiveEffect','updateActiveEffect','deleteActiveEffect'] as const)Hooks.on(hook,sync);
+ for(const hook of ['controlToken','deleteToken','updateActor','canvasReady','createActiveEffect','updateActiveEffect','deleteActiveEffect'] as const)Hooks.on(hook,sync);
+ watchEffectUser(sync);
  Hooks.on('updateToken',(_doc:TokenDocument,changes:Record<string,unknown>)=>{if(tokenEffectsChanged(changes))sync();});
  Hooks.on('canvasTearDown',()=>overlay.stop());
  document.addEventListener('visibilitychange',()=>{if(document.hidden){refresh.cancel();update();}else sync();});

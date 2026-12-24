@@ -18,6 +18,14 @@ vm.runInContext((await readFile('dist/effect-refresh.js','utf8')).replace(/^impo
 vm.runInContext((await readFile('dist/token-effects.js','utf8')).replace(/^import .*;\s*/gm,'').replace(/export /g,'')+'\nregisterTokenEffects();',context);
 assert.equal(vm.runInContext('tokenEffectKinds(canvas.tokens.placeables[0].actor).join(",")',context),'poison,blueGlass,fire2');
 hooks.ready();flush();assert.equal(token.children.length,1);assert.equal(tickers.size,1);
+for(let n=0;n<10;n++){
+ hooks.updateUser({}, {_id:'runner',flags:{'pneuma-nettools':{request:String(n)}}});
+ hooks.updateUser({}, {'flags.pneuma-nettools.reply':String(n)});
+}
+assert.equal(frames.size,0,'NET commands do not schedule a token effects scan');
+hooks.updateUser({}, {'flags.pneuma-nettools.reply':'reply',character:'new'});
+assert.equal(frames.size,1,'a simultaneous character change still refreshes effects');
+flush();
 for(const tick of tickers)tick(1);
 hooks.refreshToken(token);assert.equal(token.children.length,1,'refresh does not duplicate overlays');
 assert.equal(masksCreated,1,'all concurrent effects share one silhouette filter');

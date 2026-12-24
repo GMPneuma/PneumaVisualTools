@@ -20,7 +20,7 @@ if (existing) {
 }
 await mkdir(output, { recursive: true });
 
-for (const file of ['theme-customizer.css', 'theme-customizer.hbs', 'weapon-effect-settings.hbs']) await cp(resolve(root, 'src', file), resolve(output, file));
+for (const file of ['theme-customizer.css', 'theme-customizer.hbs', 'weapon-effect-settings.hbs', 'token-art-hover-settings.hbs']) await cp(resolve(root, 'src', file), resolve(output, file));
 for (const file of ["module.json", "README.md", "CHANGELOG.md"]) {
   await cp(resolve(root, file), resolve(output, file));
 }

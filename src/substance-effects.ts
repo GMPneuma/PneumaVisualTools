@@ -1,4 +1,4 @@
-import {actorRefreshCandidates,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged,conditionPublisher} from './effect-refresh.js';
+import {watchEffectUser,actorRefreshCandidates,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged,conditionPublisher} from './effect-refresh.js';
 import {createSubstanceOverlay} from './substance-overlay.js';
 import {createSmashScreenOverlay} from './smash-overlay.js';
 import {actorEffectSnapshot} from './actor-effect-snapshot.js';
@@ -83,7 +83,8 @@ export function registerSubstanceEffects():void {
   sync();
  });
  Hooks.on('deleteCombat',(combat:Combat)=>{for(const [uuid,entry] of exposures)if(entry.combat===combat.id){exposures.delete(uuid);cleared.add(uuid);}sync();});
- for(const hook of ['controlToken','deleteToken','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ for(const hook of ['controlToken','deleteToken','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ watchEffectUser(sync);
  Hooks.on('canvasReady',()=>{candidates.all();sync();});
  Hooks.on('deleteToken',()=>{candidates.all();sync();});
  Hooks.on('updateWorldTime',()=>{candidates.time();sync();});

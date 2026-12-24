@@ -261,6 +261,42 @@ try {
  assert.equal(await token('#scene-controls','--pvt-ui-active'),'#f1ce72b3');
  assert.match(await token('html','--pvt-canvas-glow'),/#55dce7/);
  assert.equal(await token('#sidebar','--pvt-ui-bg'),'#eaeaea');
+ const dockStyles = await page.addStyleTag({content:await readFile(new URL('../dist/pneuma-visualtools.css',import.meta.url),'utf8')});
+ await page.locator('#pneuma-combat-bar').evaluate(bar=>{
+   const dock=document.createElement('div');
+   dock.id='pvt-bottom-dock';
+   bar.before(dock);
+   dock.append(bar);
+   bar.insertAdjacentHTML('beforeend',`<footer>
+     <button class="ui-control icon fa-hand active" data-action="mode" aria-pressed="true">Select</button>
+     <button class="ui-control icon fa-person-walking" data-action="mode" aria-pressed="false">Move</button>
+   </footer>`);
+ });
+ const activeMode=page.locator('#pneuma-combat-bar [data-action="mode"][aria-pressed="true"]');
+ const inactiveMode=page.locator('#pneuma-combat-bar [data-action="mode"][aria-pressed="false"]');
+ const amber='color(srgb 0.945098 0.807843 0.447059)';
+ const assertMovementInk=async()=>{
+   assert.equal(await activeMode.evaluate(button=>getComputedStyle(button,'::before').color),amber);
+   assert.equal(await inactiveMode.evaluate(button=>getComputedStyle(button).color),'rgb(181, 245, 247)');
+ };
+ for (const dockId of ['pvt-bottom-dock','pneuma-bottom-dock','floating']) {
+   await page.locator('#pneuma-combat-bar').evaluate((bar,id)=>{
+     bar.parentElement.id=id;
+     if (id === 'floating') bar.parentElement.replaceWith(bar);
+     for (const button of bar.querySelectorAll('[data-action="mode"]')) {
+       const selected=button.classList.contains(id==='pvt-bottom-dock'?'fa-hand':'fa-person-walking');
+       button.classList.toggle('active',selected);
+       button.setAttribute('aria-pressed',String(selected));
+     }
+   },dockId);
+   await assertMovementInk();
+   if (dockId==='pvt-bottom-dock') assert.equal(await activeMode.evaluate(button=>getComputedStyle(button).backgroundColor),'rgba(0, 0, 0, 0)');
+   await activeMode.hover();
+   assert.equal(await activeMode.evaluate(button=>getComputedStyle(button,'::before').color),amber);
+   await page.mouse.move(0,0);
+ }
+ await page.locator('#pneuma-combat-bar footer').evaluate(footer=>footer.remove());
+ await dockStyles.evaluate(style=>style.remove());
  await pick('canvas').selectOption('pneuma-classic');await apply();
  await checkSoundboardCanvas();
  await page.evaluate(async()=>{
@@ -392,12 +428,31 @@ try {
  await page.addStyleTag({content:'#sidebar {--sidebar-folder-color:#543c2a} .folder-header {background-color:var(--sidebar-folder-color)}'});
  await page.locator('#sidebar').evaluate(el=>{el.innerHTML='<div class="sidebar-tab"><header class="folder-header">Default</header><header class="folder-header" style="background-color:#126734">Colored</header><button class="create-entry">Create</button><a class="button" role="button">Action</a><button class="ui-control active">Tab</button><article class="chat-message"><button>Card</button></article></div>';});
  const sidebarColor=selector=>page.locator('#sidebar '+selector).evaluate(el=>getComputedStyle(el).backgroundColor);
+ await page.locator('#sidebar .sidebar-tab').evaluate(el=>el.insertAdjacentHTML('beforeend',`
+   <div class="playlists-sidebar"><div class="directory-list">
+     <button type="button" class="inline-control inactive" data-action="soundRepeat" aria-label="Repeat"></button>
+   </div></div>`));
+ const repeat = page.locator('#sidebar [data-action="soundRepeat"]');
+ const repeatStyle = () => repeat.evaluate(el=>{
+   const style = getComputedStyle(el);
+   return [style.backgroundColor, style.color];
+ });
  const folderColors=()=>page.locator('#sidebar .folder-header').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
  const originals=await folderColors(),nativeCard=await sidebarColor('.chat-message button');
  for(const mode of ['light','dark','pneuma-hub']){
    await pick('sidebar').selectOption(mode);await apply();
    assert.deepEqual(await folderColors(),originals);
    assert.equal(await sidebarColor('.chat-message button'),nativeCard);
+   const off = await repeatStyle();
+   await repeat.evaluate(el=>el.classList.remove('inactive'));
+   const on = await repeatStyle();
+   assert.notEqual(on[0],off[0],`${mode}: repeat on has a distinct fill`);
+   assert.notEqual(on[1],off[1],`${mode}: repeat on has a distinct icon color`);
+   await repeat.hover();
+   await page.waitForFunction(() => !document.querySelector('[data-action="soundRepeat"]').getAnimations().length);
+   assert.deepEqual(await repeatStyle(),on,`${mode}: hover preserves repeat on styling`);
+   await page.mouse.move(0,0);
+   await repeat.evaluate(el=>el.classList.add('inactive'));
  }
  assert.equal(await sidebarColor('.create-entry'),'rgb(22, 49, 61)');
  assert.equal(await sidebarColor('a.button'),'rgb(22, 49, 61)');

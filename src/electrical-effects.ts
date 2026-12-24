@@ -1,4 +1,4 @@
-import {frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged,conditionPublisher} from './effect-refresh.js';
+import {watchEffectUser,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged,conditionPublisher} from './effect-refresh.js';
 import {createElectricalOverlay} from './electrical-overlay.js';
 import {actorEffectSnapshot} from './actor-effect-snapshot.js';
 export type ElectricalKind='electrical'|'emp';
@@ -45,7 +45,8 @@ export function registerElectricalEffects():void {
  Hooks.once('ready',()=>{ready=true;sync();});
  Hooks.on('updateCombat',(combat:Combat,changes:Record<string,unknown>)=>{for(const [uuid,entries] of held){for(const [kind,entry] of entries)if(entry.combat===combat.id&&(!combat.started||(('turn' in changes||'round' in changes)&&combat.combatant?.actor?.uuid===uuid)))entries.delete(kind);if(!entries.size)held.delete(uuid);}sync();});
  Hooks.on('deleteCombat',(combat:Combat)=>{for(const [uuid,entries] of held){for(const [kind,entry] of entries)if(entry.combat===combat.id)entries.delete(kind);if(!entries.size)held.delete(uuid);}sync();});
- for(const hook of ['controlToken','deleteToken','updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect','canvasReady','updateWorldTime','updateUser','pneumaVisualToolsScreenEffectsChanged'] as const)Hooks.on(hook,sync);
+ for(const hook of ['controlToken','deleteToken','updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect','canvasReady','updateWorldTime','pneumaVisualToolsScreenEffectsChanged'] as const)Hooks.on(hook,sync);
+ watchEffectUser(sync);
  Hooks.on('updateToken',(_doc:TokenDocument,changes:Record<string,unknown>)=>{if(tokenEffectsChanged(changes))sync();});
  Hooks.on('canvasTearDown',()=>{electrical.stop();emp.stop();});document.addEventListener('visibilitychange',()=>{if(document.hidden){refresh.cancel();update();}else sync();});window.addEventListener('pagehide',()=>{electrical.stop();emp.stop();});
 }

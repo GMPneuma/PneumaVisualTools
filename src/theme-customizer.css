@@ -319,6 +319,18 @@ html[data-pvt-canvas] #players #players-expand {
       background-color:var(--button-hover-background-color);
       color:var(--button-hover-text-color);
     }
+    &[data-action="soundRepeat"]:where(.playlists-sidebar *) {
+      &:is(.inactive,[aria-pressed="false"],:disabled,[aria-disabled="true"]) {
+        --button-text-color:var(--pvt-ui-muted);
+        --button-hover-text-color:var(--pvt-ui-muted);
+      }
+      &:not(.inactive,[aria-pressed="false"],:disabled,[aria-disabled="true"]) {
+        --button-background-color:var(--pvt-ui-active);
+        --button-hover-background-color:var(--pvt-ui-active);
+        --button-text-color:var(--pvt-ui-active-ink);
+        --button-hover-text-color:var(--pvt-ui-active-ink);
+      }
+    }
   }
   :is(button,input,select,textarea,a.button,.ui-control) { color-scheme:var(--pvt-sidebar-scheme); }
   #sidebar-content, .sidebar-tab { color:var(--pvt-ui-ink); }
@@ -394,6 +406,16 @@ html[data-pvt-canvas] #players #players-expand {
     background-color:var(--pvt-ui-hover); color:var(--pvt-ui-ink); box-shadow:var(--pvt-canvas-glow,none);
   }
   :scope.pvt-canvas-preview .ui-control:is(:hover,:focus-visible) { box-shadow:var(--pvt-ui-glow); }
+}
+
+/* Combat Bar movement controls use the accent as ink against a dark surface in every layout. */
+html[data-pvt-canvas="dark"][data-pvt-canvas-effects] #pneuma-combat-bar > footer > button.ui-control[data-action="mode"]:is(.active,[aria-pressed="true"]) {
+  --button-focus-outline-color:var(--pvt-ui-active);
+  --pvt-ui-hover-ink:rgb(from var(--pvt-ui-active) r g b / 1);
+  background-color:var(--pvt-ui-hover);
+  border-color:var(--pvt-ui-active);
+  color:var(--pvt-ui-hover-ink);
+  &::before { color:inherit; }
 }
 
 .pvt-theme-manager { max-height:85vh; }

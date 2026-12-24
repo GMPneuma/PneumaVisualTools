@@ -10,6 +10,7 @@ const groups = [
  ['Attack Visuals','weaponAnimations','weaponEffectMenu','weaponLighting','weaponLightMenu'],
  ['Bottom Dock Bar','bottomDock','dockOptions'],
  ['UI Tweaks','expandSidebarOnLoad','fixEscapeKey','simplifiedTokenProperties','actorHeaderButtons','hideNotificationInput','notificationLimit','notificationDuration'],
+ ['Token Art Hover','tokenArtHoverEnabled','tokenArtHoverSettings'],
  ['Effects','screenEffects','tokenEffects','effectsPreview'],
 ] as const;
 const settingsCleanup = new WeakMap<HTMLElement, () => void>();

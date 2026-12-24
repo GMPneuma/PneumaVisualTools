@@ -1,4 +1,4 @@
-import {frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged} from './effect-refresh.js';
+import {watchEffectUser,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged} from './effect-refresh.js';
 import {mountScreenEffect,removeScreenEffect} from './screen-effect-area.js';
 const MODULE='pneuma-visualtools';
 export function flashbangState(actor:Actor|undefined):{id:string;created:number}|undefined {
@@ -32,7 +32,8 @@ export function registerFlashbangEffects():void {
  window.addEventListener('pagehide',refresh.cancel);
  watchScreenTokenVisibility(sync);
  Hooks.once('ready',()=>{ready=true;sync();});
- for(const hook of ['canvasReady','controlToken','deleteToken','updateActor','updateCombat','deleteCombat','updateWorldTime','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ for(const hook of ['canvasReady','controlToken','deleteToken','updateActor','updateCombat','deleteCombat','updateWorldTime','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ watchEffectUser(sync);
  Hooks.on('updateToken',(_doc:TokenDocument,changes:Record<string,unknown>)=>{if(tokenEffectsChanged(changes))sync();});
  Hooks.on('canvasTearDown',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden){refresh.cancel();update();}else sync();});window.addEventListener('pagehide',stop);reduced.addEventListener('change',()=>{stop();sync();});
 }

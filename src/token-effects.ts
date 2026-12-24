@@ -1,6 +1,6 @@
 import type {NativeSettingScope} from "./user-scope.js";
 import {actorEffectSnapshot} from './actor-effect-snapshot.js';
-import {frameRefresh,tokenEffectsChanged,combatVisualsChanged} from './effect-refresh.js';
+import {watchEffectUser,frameRefresh,tokenEffectsChanged,combatVisualsChanged} from './effect-refresh.js';
 import {createConditionToken} from './condition-renderers.js';
 import {hasBlueGlass,hasPoisonExposure,hasSmash} from './substance-effects.js';
 import {createTokenSmashOverlay} from './smash-overlay.js';
@@ -152,7 +152,8 @@ export function registerTokenEffects():void {
  game.settings!.register(MODULE,'tokenEffects',{name:'Enable Token Effects',hint:'Show status effects on affected tokens.',scope:"user" as NativeSettingScope,config:true,type:Boolean,default:true,onChange:sync});
  Hooks.once('ready',()=>{ready=true;sync();});
  Hooks.on('pneumaVisualToolsPreviewChanged',sync);
- for(const hook of ['canvasReady','updateUser','deleteCombat','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ for(const hook of ['canvasReady','deleteCombat','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ watchEffectUser(sync);
  const refreshTimed=()=>{for(const [token,state] of states)if(state.timed||state.key)queue(token);};
  Hooks.on('updateWorldTime',refreshTimed);
  Hooks.on('updateCombat',(_combat:Combat,changes:Record<string,unknown>={})=>{

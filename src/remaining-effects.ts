@@ -1,4 +1,4 @@
-import {actorRefreshCandidates,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged,conditionPublisher} from './effect-refresh.js';
+import {watchEffectUser,actorRefreshCandidates,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged,conditionPublisher} from './effect-refresh.js';
 import {hasPrimaryDrug} from './substance-effects.js';
 import {actorEffectSnapshot} from './actor-effect-snapshot.js';
 import {createPatternScreen} from './remaining-renderers.js';
@@ -61,7 +61,8 @@ export function registerRemainingEffects():void {
  watchScreenTokenVisibility(sync);
  Hooks.once('ready',()=>{ready=true;sync();});
  Hooks.on('updateCombat',(combat:Combat,changes:Record<string,unknown>)=>{if(!combat.started||'round' in changes||'turn' in changes)clear(combat,!combat.started);else sync();});Hooks.on('deleteCombat',(combat:Combat)=>clear(combat,true));
- for(const hook of ['controlToken','deleteToken','updateUser','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ for(const hook of ['controlToken','deleteToken','pneumaVisualToolsScreenEffectsChanged','pneumaCombatToolsFlashbangChanged'] as const)Hooks.on(hook,sync);
+ watchEffectUser(sync);
  Hooks.on('canvasReady',()=>{candidates.all();sync();});
  Hooks.on('deleteToken',()=>{candidates.all();sync();});
  const forget=(uuid:string)=>{held.delete(uuid);cleared.delete(uuid);candidates.all();sync();};

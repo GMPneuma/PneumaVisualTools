@@ -4,7 +4,7 @@ import vm from "node:vm";
 
 const registrations = [
   "registerThemeCustomizer", "registerFoundryThemeShortcut", "registerVisualSettings",
-  "registerSheetShortcuts", "registerChatNotifications",
+  "registerSheetShortcuts", "registerChatNotifications", "registerTokenArtHover",
   "registerTokenProperties", "registerQuickStyles", "registerBottomDock", "registerWindowEscapeProtection",
   "ensureChatStyles", "registerChatCards", "registerChatDice", "registerChatDiceMenu",
   "registerSubstanceEffects", "registerHumanityEffects", "registerTokenEffects",

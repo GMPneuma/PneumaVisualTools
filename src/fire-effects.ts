@@ -1,4 +1,4 @@
-import {frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged} from './effect-refresh.js';
+import {watchEffectUser,frameRefresh,watchScreenTokenVisibility,tokenEffectsChanged} from './effect-refresh.js';
 import {createFlameOverlay} from './fire-overlay.js';
 import {burningStrength} from './fire-status.js';
 import {actorEffectSnapshot} from './actor-effect-snapshot.js';
@@ -16,7 +16,8 @@ export function registerFireEffects():void {
  Hooks.on('pneumaVisualToolsScreenEffectsChanged',sync);
  watchScreenTokenVisibility(sync);
  Hooks.once('ready',()=>{ready=true;sync()});
- for(const hook of ['controlToken','deleteToken','updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect','updateWorldTime','updateCombat','deleteCombat','updateUser','canvasReady'] as const)Hooks.on(hook,sync);
+ for(const hook of ['controlToken','deleteToken','updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect','updateWorldTime','updateCombat','deleteCombat','canvasReady'] as const)Hooks.on(hook,sync);
+ watchEffectUser(sync);
  Hooks.on('updateToken',(_doc:TokenDocument,changes:Record<string,unknown>)=>{if(tokenEffectsChanged(changes))sync();});
  Hooks.on('canvasTearDown',()=>flames.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden){refresh.cancel();update();}else sync();});window.addEventListener('pagehide',()=>flames.stop());
 }
