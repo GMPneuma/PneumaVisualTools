@@ -1,3 +1,4 @@
+import { showDynamic } from "./scene-token-art.js";
 import { weaponSilhouette } from "./weapon-silhouettes.js";
 import { bindChatPortraitControls } from "./chat-portrait-controls.js";
 /** MIGRATION: Combat Tools presentation adapter, not combat logic.
@@ -52,6 +53,12 @@ function defenderImage(data: ExchangeHeaderData, options: PortraitOptions): {src
   return {src: ""};
 }
 
+function setDefenderImage(img:HTMLImageElement, options:PortraitOptions, {src,actor,token}:ReturnType<typeof defenderImage>) {
+  const art = token ?? actor?.prototypeToken;
+  const useActor = options.preference === 'actor' && options.choose('actor',undefined,actor?.img,'');
+  if (!src || useActor || src !== art?.texture.src || !showDynamic(img,art)) img.src = src || 'icons/svg/mystery-man.svg';
+}
+
 export function decorateExchangeHeader(message: ChatMessage, root: HTMLElement, options: PortraitOptions): void {
   if (!message.visible || message.isContentVisible === false || (message.blind && !game.user!.isGM)) return;
   const flags = (message.flags ?? {}) as Record<string, {exchange?:ExchangeHeaderData; space?:string; header?:Partial<ExchangeHeaderData> & {ice?:boolean}}>;
@@ -102,7 +109,7 @@ export function decorateExchangeHeader(message: ChatMessage, root: HTMLElement, 
   if (src) {
     const img = document.createElement("img");
     img.className = "pneuma-exchange-defender-image"; img.alt = "";
-    img.src = src; img.addEventListener("error", () => img.remove(), {once: true}); row.append(img);
+    setDefenderImage(img,options,{src,actor,token}); img.addEventListener("error", () => img.remove(), {once: true}); row.append(img);
     if (actor?.uuid) bindChatPortraitControls(img, {actor: actor.uuid, token: token?.uuid});
   }
   content.prepend(row);
@@ -133,7 +140,7 @@ export function decorateRailDefender(message: ChatMessage, root: HTMLElement, op
     };
     image = document.createElement('img'); image.className = 'pneuma-exchange-defender-image'; image.alt = '';
     const {src, actor, token} = defenderImage(data, options);
-    image.src = src || 'icons/svg/mystery-man.svg';
+    setDefenderImage(image,options,{src,actor,token});
     if (actor?.uuid) bindChatPortraitControls(image, {actor: actor.uuid, token: token?.uuid});
     image.addEventListener('error', () => { if (!image!.src.endsWith('/icons/svg/mystery-man.svg')) image!.src = 'icons/svg/mystery-man.svg'; });
   }

@@ -1,3 +1,4 @@
+import { showDynamic } from "./scene-token-art.js";
 import type { NativeSettingScope } from './user-scope.js';
 import {bindSettingsSave} from './settings-save.js';
 
@@ -109,6 +110,7 @@ function showArt(token: Token): void {
       media.setAttribute('aria-hidden', 'true');
     } else media.alt = '';
     panel.replaceChildren(media);
+    if (index === 0 && media instanceof HTMLImageElement && showDynamic(media,token.document,true)) return;
     media.src = source;
   }
   load(0);

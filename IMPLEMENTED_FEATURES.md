@@ -1,5 +1,7 @@
 # Implemented Features
 
+- Token chat portraits, exchange defenders and Token Art Hover use active Scene Tools dynamic token artwork when available. Actor portrait preferences remain independent.
+
 - Token Art Hover, Chat Dice Sets, attack effects and flash lighting submit Save or Apply through Foundry even if another listener cancels the click. Hidden invalid fields trigger an error.
 
 - Token and screen effects ignore user updates that carry only NET requests or replies. Character and permission changes still refresh effects.

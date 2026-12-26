@@ -34,7 +34,7 @@ try {
     window.mode = value => game.settings.set('pneuma-visualtools','tokenArtHoverMode',value);
     window.tap = () => {keybind.onDown();keybind.onUp();};
   });
-  const source = (await readFile('dist/settings-save.js','utf8')).replace('export function','function')
+  const source = (await readFile('dist/scene-token-art.js','utf8')).replace('export function','function') + '\n' + (await readFile('dist/settings-save.js','utf8')).replace('export function','function')
     + '\n' + (await readFile('dist/token-art-hover.js','utf8')).replace(/^import .*;\s*/gm,'').replace('export function','function');
   await page.addScriptTag({content:source+'\nregisterTokenArtHover();'});
   assert.deepEqual(await page.evaluate(()=>keybind.editable),[{key:'KeyV'}]);
@@ -50,6 +50,21 @@ try {
   };
   assert.equal(await page.evaluate(()=>values.get('tokenArtHoverMode')),'hover');
   await page.evaluate(()=>enter());
+  await showing('actorArt');
+  await page.evaluate(()=>{
+    leave();
+    window.dynamicArt=actorArt.replace('f04','0f4');
+    game.modules=new Map([['pneuma-scenetools',{active:true,api:{tokenArt:{
+      showDynamic(img,doc,full) {
+        if (!full || doc!==token.document) throw Error('Wrong hover document');
+        img.src=dynamicArt;
+        return true;
+      }
+    }}}]]);
+    enter();
+  });
+  await showing('dynamicArt');
+  await page.evaluate(()=>{leave();game.modules.clear();enter();});
   await showing('actorArt');
   await page.evaluate(()=>mode('hold'));
   await panel.waitFor({state:'hidden'});

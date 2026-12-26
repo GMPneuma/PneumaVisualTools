@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 - 2026-12-26
+
+- Show active Scene Tools dynamic token designs on token chat portraits, exchange defenders and Token Art Hover. Preserve actor portrait preferences and standard artwork when no dynamic design is available.
+
 ## 2.0.7 - 2026-12-24
 
 - Choose one of three Token Art Hover frame sizes and move the preview using Configure or a double-tap of the assigned hotkey.

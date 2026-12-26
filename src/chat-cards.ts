@@ -1,3 +1,4 @@
+import { showDynamic } from "./scene-token-art.js";
 import type {NativeSettingScope} from "./user-scope.js";
 import { decorateExchangeHeader, decorateRailDefender } from "./exchange-header.js";
 import { arrangeChatCard, arrangeDamageSections, installRollPopovers } from "./chat-presentation.js";
@@ -40,7 +41,7 @@ export function choosePortrait(preference: string, token: string | null | undefi
     : portraitPath(token) || portraitPath(actor)) || fallback.trim();
 }
 
-function portraitFor(message: ChatMessage): {src: string; actor?: string; token?: string} {
+function portraitFor(message: ChatMessage): {src: string; actor?: string; token?: string; art?: TokenDocument | Actor["prototypeToken"]} {
   const speaker = message.speaker;
   const token = speaker.scene && speaker.token
     ? game.scenes?.get(speaker.scene)?.tokens.get(speaker.token) : undefined;
@@ -51,10 +52,13 @@ function portraitFor(message: ChatMessage): {src: string; actor?: string; token?
   // the viewing client's selected token or assigned character.
   const actor = token?.actor ?? (speaker.actor ? game.actors?.get(speaker.actor) : undefined)
     ?? (ordinary ? message.author?.character : undefined);
-  const src = choosePortrait(game.settings!.get(MODULE_ID, "chatPortraitSource"),
+  const preference = game.settings!.get(MODULE_ID, "chatPortraitSource");
+  const src = choosePortrait(preference,
     token?.texture.src ?? actor?.prototypeToken.texture.src, actor?.img,
     (ordinary ? portraitPath(message.author?.avatar) : "") || game.settings!.get(MODULE_ID, "chatFallbackImage"));
-  return {src, actor: actor?.uuid, token: token?.uuid};
+  const art = token ?? actor?.prototypeToken;
+  const useToken = src === art?.texture.src && (preference !== 'actor' || !portraitPath(actor?.img));
+  return {src, actor: actor?.uuid, token: token?.uuid, art: useToken ? art : undefined};
 }
 
 export function renderChatCard(message: ChatMessage, root: HTMLElement): void {
@@ -74,11 +78,11 @@ function renderChatCardContent(message: ChatMessage, root: HTMLElement):void {
   const portrait = document.createElement("div");
   portrait.className = "pneuma-chat-portrait";
   portrait.setAttribute("aria-hidden", "true");
-  const {src, actor, token} = portraitFor(message);
+  const {src, actor, token, art} = portraitFor(message);
   if (src) {
     const img = document.createElement("img");
     img.alt = "";
-    img.src = src;
+    if (!showDynamic(img,art)) img.src = src;
     img.addEventListener("error", () => {
       const fallback = game.settings!.get(MODULE_ID, "chatFallbackImage").trim();
       if (fallback && img.getAttribute("src") !== fallback) img.src = fallback;
