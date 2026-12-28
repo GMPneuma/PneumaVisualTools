@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {chromium}=await import(process.env.PNEUMA_PLAYWRIGHT_MODULE||'playwright');
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,headless:true});
 try {
  const page=await browser.newPage({viewport:{width:850,height:1200}});
  await page.setContent('<style>*{box-sizing:border-box}body{font:14px Arial}.chat-message{width:300px;background:#eee;border:1px solid #555;margin:24px}.hide{display:none}.d10-dice-div{height:80px}.d10-rollcard-data{display:grid;grid-template-areas:"dice total" "details details"}.d10-dice-div{grid-area:dice}.d10-number-div{grid-area:total}</style>');
@@ -23,7 +23,7 @@ try {
   await page.evaluate(() => {
     window.cardOverflows = card => card.scrollWidth > card.clientWidth + parseFloat(getComputedStyle(card).borderRightWidth);
   });
- const source=(await Promise.all(['chat-portrait-controls','weapon-silhouettes','chat-dice','exchange-header','chat-presentation','chat-cards'].map(name=>readFile(new URL('../dist/'+name+'.js',import.meta.url),'utf8')))).map(text=>text.replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')).join('\n');
+ const source=(await Promise.all(['scene-token-art','chat-portrait-controls','weapon-silhouettes','chat-dice','exchange-header','chat-presentation','chat-cards'].map(name=>readFile(new URL('../dist/'+name+'.js',import.meta.url),'utf8')))).map(text=>text.replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')).join('\n');
  await page.addScriptTag({content:source});
  await page.evaluate(()=>{
   registerChatCards();

@@ -1,6 +1,6 @@
 {
   "name": "pneuma-visualtools",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "type": "module",
   "description": "Visual utilities for Cyberpunk RED in Foundry VTT.",
@@ -8,12 +8,17 @@
     "node": ">=22"
   },
   "scripts": {
+    "test": "node --test --test-concurrency=2 scripts/refresh-workload.test.mjs scripts/token-effects.test.mjs scripts/effect-refresh.test.mjs scripts/release-features.test.mjs scripts/chat-portraits.test.mjs scripts/rail-layout.test.mjs scripts/weapon-light.test.mjs scripts/grenade-area.test.mjs scripts/chat-dice.test.mjs",
     "check": "tsc --noEmit && node scripts/check.mjs",
     "build": "node scripts/build.mjs",
     "package:v13": "pnpm run build && node scripts/release-features.test.mjs && pwsh -NoProfile -File scripts/package-v13.ps1"
   },
   "devDependencies": {
     "fvtt-types": "npm:@league-of-foundry-developers/foundry-vtt-types@13.346.0-beta.20250812191140",
+    "handlebars": "4.7.9",
+    "pixi.js": "7.4.3",
+    "playwright": "1.62.1",
+    "sharp": "0.34.5",
     "typescript": "^5.7.3"
   },
   "packageManager": "pnpm@11.19.0"

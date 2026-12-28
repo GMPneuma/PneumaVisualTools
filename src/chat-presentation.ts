@@ -902,7 +902,7 @@ export function arrangeDamageSections(root: HTMLElement): void {
       if (!footer) {
         footer = document.createElement('div'); footer.className = 'pvt-damage-footer'; body.append(footer);
       }
-      const picker = body.querySelector(':scope > .pneuma-damage-effects-slot');
+      const picker = body.querySelector(':scope > .pneuma-damage-effects-slot, :scope > .pneuma-aoe-effects-picker');
       if (picker && picker.parentElement !== footer) footer.append(picker);
       if (ammo) {
         ammo.hidden = /^basic$/i.test(ammo.textContent?.trim() ?? '');

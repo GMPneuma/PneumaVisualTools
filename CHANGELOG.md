@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 - 2026-12-27
+
+- Keep compact roll dice separate from totals.
+- Reuse visibility checks for animated token effects and limit attack light cleanup to relevant scene lights.
+
 ## 2.1.0 - 2026-12-26
 
 - Show active Scene Tools dynamic token designs on token chat portraits, exchange defenders and Token Art Hover. Preserve actor portrait preferences and standard artwork when no dynamic design is available.

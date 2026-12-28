@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {chromium}=await import(process.env.PNEUMA_PLAYWRIGHT_MODULE||'playwright');
-const scene=await readFile('../PneumaSceneTools/dist/styles/scanner.css','utf8');
+const scene=await readFile('../PneumaNETTools-v13/dist/styles/scanner.css','utf8');
 const visual=await readFile('dist/chat-cards.css','utf8');
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try {

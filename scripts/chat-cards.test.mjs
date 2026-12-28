@@ -1334,10 +1334,16 @@ try {
   const minimalBefore=await palette();
   await page.evaluate(()=>registered.chatSkin.onChange('cyberpunk'));
   const greenTheme = process.env.PNEUMA_GREEN_THEME_CSS || new URL('../../PneumaGreenTheme/styles/pneuma-green-theme.css',import.meta.url);
-  const greenStyle=await page.addStyleTag({content:await readFile(greenTheme,'utf8')});
+  const themeCSS=await readFile(greenTheme,'utf8').catch(error=>{
+    if(error.code!=='ENOENT'||process.env.PNEUMA_GREEN_THEME_CSS)throw error;
+    console.warn('Green Theme integration skipped. Set PNEUMA_GREEN_THEME_CSS to its stylesheet.');
+  });
+  if(themeCSS){
+  const greenStyle=await page.addStyleTag({content:themeCSS});
   assert.deepEqual(await palette(),hubBefore,'actual Green Theme must not repaint Hub');
   await page.evaluate(()=>registered.chatSkin.onChange('technical'));
   assert.notDeepEqual(await palette(),minimalBefore,'Minimal should follow Green Theme');
   await greenStyle.evaluate(el=>el.remove());
   console.log('Actual Green Theme preserves Hub and recolors Minimal.');
+  }
 } finally { await browser.close(); }

@@ -131,7 +131,7 @@ unavailable.stop();
 console.log('Persistent bounded pool, sequential reuse, concurrent slots, stale-lease protection, local-only pulses, delayed clients and configured native fields passed.');
 
 const {chromium}=await import(process.env.PNEUMA_PLAYWRIGHT_MODULE||'playwright');
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,headless:true});
 try{
  const page=await browser.newPage();
  // The player skips flashes more than 150 ms late. Control frame timing even

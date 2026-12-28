@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {chromium}=await import(process.env.PNEUMA_PLAYWRIGHT_MODULE||'playwright');
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,headless:true});
 try {
   const page=await browser.newPage();
   await page.setContent('<style>*{box-sizing:border-box}body{font:14px sans-serif}.chat-message{width:300px;margin:8px;background:#eee;border:1px solid #555}</style>');
@@ -37,7 +37,7 @@ try {
       return root;
     };
   });
-  const files=['chat-portrait-controls','weapon-silhouettes','chat-dice','exchange-header','chat-presentation','chat-cards'];
+  const files=['scene-token-art','chat-portrait-controls','weapon-silhouettes','chat-dice','exchange-header','chat-presentation','chat-cards'];
   const source=(await Promise.all(files.map(name=>readFile(new URL('../dist/'+name+'.js',import.meta.url),'utf8')))).map(text=>text.replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')).join('\n');
   await page.addScriptTag({content:source});
   await page.evaluate(()=>registerChatCards());

@@ -4,7 +4,7 @@ import {actionEffects} from '../dist/weapon-effect-events.js';
 const effect=actionEffects('area-1',{'pneuma-combattools':{rollsRevealed:true,aoe:{phase:'responses',attackDiceRevealed:true,kind:'explosive',ammoType:'teargas',scene:'s',area:{origin:{x:100,y:100}},exchange:{attacker:'a',thrownSource:true}}}})[0];
 assert.equal(effect.areaMessage,'area-1');assert.equal(effect.areaAmmo,'teargas');
 const {chromium}=await import(process.env.PNEUMA_PLAYWRIGHT_MODULE||'playwright');
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,headless:true});
 try{
  const page=await browser.newPage({viewport:{width:900,height:780}});
  await page.setContent('<style>body{margin:0;background:#101e26;color:#eee}canvas{display:block}</style><canvas width="900" height="780"></canvas>');

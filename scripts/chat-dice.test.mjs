@@ -11,7 +11,7 @@ for(const [source,file] of [
 for(const source of ['black/d10_11.svg','black/d6_0.svg','black/d20_1.svg'])
   assert.equal(systemDie('systems/cyberpunk-red-core/icons/dice/'+source),undefined);
 for(const file of diceFiles) assert.ok((await readFile(new URL('../dist/dice-pneuma-'+file+'.webp',import.meta.url))).length>100);
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,headless:true});
 try {
   const page=await browser.newPage();
   page.setDefaultTimeout(5000);

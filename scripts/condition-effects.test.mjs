@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 const context=vm.createContext({game:{time:{worldTime:20}}});
-for(const file of ['substance-effects','remaining-effects']){const code=(await readFile('dist/'+file+'.js','utf8')).replace(/^import .*;\s*/gm,'').replace(/^export /gm,'');vm.runInContext(file==='substance-effects'?'globalThis.hasPrimaryDrug=(()=>{'+code+';return hasPrimaryDrug;})();':code,context);}
+for(const file of ['actor-effect-snapshot','substance-effects','remaining-effects']){const code=(await readFile('dist/'+file+'.js','utf8')).replace(/^import .*;\s*/gm,'').replace(/^export /gm,'');vm.runInContext(file==='substance-effects'?'globalThis.hasPrimaryDrug=(()=>{'+code+';return hasPrimaryDrug;})();':code,context);}
 const effect={name:'Localized',statuses:new Set(['3i5twkh0722lw1bz']),duration:{},disabled:false};context.actor={uuid:'Actor.test',effects:[effect],items:[]};
 const kinds=()=>Array.from(vm.runInContext('actorPatternKinds(actor)',context));
 assert.deepEqual(kinds(),['choking1']);effect.statuses.add('8g65kc038fh7av9k');assert.deepEqual(kinds(),['choking2']);
@@ -18,7 +18,7 @@ try{
    assert.ok(await page.evaluate(()=>{
     const cells=[...document.querySelector('[data-emp-cluster]').children];
     const visibleAt=t=>{for(const cell of cells){const a=cell.getAnimations()[0];a.pause();a.currentTime=t;}return cells.filter(n=>Number(getComputedStyle(n).opacity)>.1).length;};
-    const entering=visibleAt(1050),full=visibleAt(700+cells.length*140+500),leaving=visibleAt(700+cells.length*140+1800);
+    const entering=visibleAt(825),full=visibleAt(700+cells.length*140+500),leaving=visibleAt(700+cells.length*140+1800);
     return entering>0&&entering<cells.length&&full===cells.length&&leaving>0&&leaving<full;
    }),'grid builds and clears one square at a time');
    const location=()=>page.locator('[data-emp-readout]').first().evaluate(n=>n.style.top);

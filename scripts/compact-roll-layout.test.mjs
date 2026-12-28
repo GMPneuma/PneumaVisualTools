@@ -41,7 +41,7 @@ try {
   });
   assert.deepEqual(geometry,{horizontal:true,belowDice:true,separate:true,fits:true},'Rocket ammunition at '+width);
  }
- const combatCSS=await readFile(new URL('../../PneumaCombatTools/src/styles/pneuma-combattools.css',import.meta.url),'utf8');
+ const combatCSS=await readFile(new URL('../../PneumaCombatTools-v13/src/styles/pneuma-combattools.css',import.meta.url),'utf8');
  await page.addStyleTag({content:combatCSS});
  for(const width of [260,300,400]) for(const pending of [false,true]) for(const labelFirst of [false,true]){
   await page.evaluate(({width,pending,labelFirst})=>{

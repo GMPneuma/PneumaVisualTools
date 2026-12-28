@@ -4,6 +4,23 @@ import {weaponLightProfile,weaponLightConfig} from './weapon-light-config.js';
 const flashFlag='attackFlash';
 export const weaponLightAuthority=()=>!!game.user?.isGM&&!!game.users?.activeGM&&game.users.activeGM.id===game.user.id;
 const marker=(light:AmbientLightDocument)=>foundry.utils.getProperty(light.flags,'pneuma-visualtools.'+flashFlag) as {pool?:boolean;key?:string;expires?:number}|undefined;
+// Index only module lights. Use the same index for late clients and expiry.
+const indexed=new WeakMap<Scene,Set<AmbientLightDocument>>();
+function attackLights(scene:Scene){
+ let docs=indexed.get(scene);
+ if(!docs){
+  docs=new Set(scene.lights.filter(doc=>!!marker(doc)));
+  indexed.set(scene,docs);
+ }
+ return [...docs];
+}
+function indexLight(doc:AmbientLightDocument,deleted=false){
+ const scene=doc.parent ?? canvas?.scene;
+ const docs=scene && indexed.get(scene);
+ if(!docs)return;
+ if(deleted||!marker(doc))docs.delete(doc);
+ else docs.add(doc);
+}
 const preparingLights=new Map<string,Promise<AmbientLightDocument|undefined>>();
 const activeLights=new Set<()=>void>();
 const waitingLights=new Map<string,Set<(doc:AmbientLightDocument)=>void>>();
@@ -87,8 +104,9 @@ export function createWeaponLight(weapon:string,origin?:Point,enabled=true,attac
   if(!preparingLights.has(id)){
    const created=queueLightWork(async()=>{
     if(closed||!finishWait||!weaponLightAuthority()||!gmOnScene(scene))return undefined;
-    const existing=scene!.lights.find(doc=>marker(doc)?.key===key);if(existing)return existing;
-    const pool=scene!.lights.filter(doc=>marker(doc)?.pool===true);
+    const lights=attackLights(scene!);
+    const existing=lights.find(doc=>marker(doc)?.key===key);if(existing)return existing;
+    const pool=lights.filter(doc=>marker(doc)?.pool===true);
     const reusable=pool.find(doc=>!marker(doc)?.key||(marker(doc)?.expires??0)<=Date.now());
     const data={x:origin?.x??0,y:origin?.y??0,hidden:true,walls:true,vision:config.vision,
      config:{bright:config.bright,dim:config.dim,color:config.color,alpha:config.alpha,
@@ -109,7 +127,7 @@ export function createWeaponLight(weapon:string,origin?:Point,enabled=true,attac
   }
  } else {
   // The GM may already have prepared the light before this client received the attack.
-  const existing=scene.lights.find(doc=>marker(doc)?.key===key);
+  const existing=attackLights(scene).find(doc=>marker(doc)?.key===key);
   if(existing)attach(existing);
  }
  const stop=()=>{
@@ -142,13 +160,16 @@ export function createWeaponLight(weapon:string,origin?:Point,enabled=true,attac
 export function registerWeaponLightCleanup():void {
  const stopAll=()=>{for(const stop of [...activeLights])stop();};
  Hooks.on('drawAmbientLight',object=>notifyLightAvailable(object.document));
- Hooks.on('updateAmbientLight',doc=>notifyLightAvailable(doc));
+ Hooks.on('createAmbientLight',doc=>indexLight(doc));
+ Hooks.on('updateAmbientLight',doc=>{indexLight(doc);notifyLightAvailable(doc);});
+ Hooks.on('deleteAmbientLight',doc=>indexLight(doc,true));
+ Hooks.on('updateScene',(scene,changes)=>{if("lights" in changes)indexed.delete(scene);});
  Hooks.on('canvasTearDown',stopAll);
  Hooks.on('pneumaWeaponLightingChanged',()=>{if(game.settings!.get('pneuma-visualtools','weaponLighting')===false)stopAll();});
  const cleanup=async()=>{
   if(!weaponLightAuthority()||!canvas?.scene)return;
   const scene=canvas?.scene;
-  const expired=scene.lights.filter(light=>{const data=marker(light);return typeof data?.expires==='number'&&data.expires>0&&data.expires<Date.now();});
+  const expired=attackLights(scene).filter(light=>{const data=marker(light);return typeof data?.expires==='number'&&data.expires>0&&data.expires<Date.now();});
   for(const doc of expired){const data=marker(doc)!;
    if(data.pool)await releaseWeaponLight(scene,doc,data.key??'');else await doc.delete();
   }

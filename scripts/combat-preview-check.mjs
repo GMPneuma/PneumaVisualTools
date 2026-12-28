@@ -4,7 +4,7 @@ export async function checkPreview(weapons){
  const runtime=await readFile(new URL('../dist/weapon-effect-player.js',import.meta.url),'utf8');
  const preview=await readFile(new URL('../docs/bullet-animation-preview.html',import.meta.url),'utf8');
  assert.equal(preview,await readFile(new URL('../docs/combat-sound-preview.html',import.meta.url),'utf8'),'both bookmarks use the same preview');
- assert.equal(preview.split('/* MODULE_RUNTIME_START */\n')[1].split('\n/* MODULE_RUNTIME_END */')[0],runtime,'preview contains the exact current module runtime');
+ assert.equal(preview.replaceAll('\r\n','\n').split('/* MODULE_RUNTIME_START */\n')[1].split('\n/* MODULE_RUNTIME_END */')[0],runtime.replaceAll('\r\n','\n'),'preview contains the exact current module runtime');
  const {chromium}=await import(process.env.PNEUMA_PLAYWRIGHT_MODULE||'playwright');
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{

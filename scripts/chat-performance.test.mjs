@@ -6,15 +6,15 @@ try {
  const page=await browser.newPage({viewport:{width:1200,height:800}});
  await page.setContent('<style>body{margin:0}#sidebar{position:fixed;right:0;top:0;width:320px;height:100vh;overflow:auto}.chat-message{width:300px}.hide{display:none}</style><aside id="sidebar"><div id="chat-log"></div></aside>');
  for(const file of ['chat-cards.css','pneuma-visualtools.css','chat-hub.css','chat-theme.css'])await page.addStyleTag({content:await readFile('dist/'+file,'utf8')});
- await page.addStyleTag({content:await readFile('../PneumaCombatTools/src/styles/pneuma-combattools.css','utf8')});
+ await page.addStyleTag({content:await readFile('../PneumaCombatTools-v13/src/styles/pneuma-combattools.css','utf8')});
  await page.evaluate(()=>{
-   window.counts={effects:0,cards:0,resize:0,diceResize:0};window.kind='effects';
+   window.ui={sidebar:{expanded:true}};window.game={settings:{get:()=>false}};window.counts={effects:0,cards:0,resize:0,diceResize:0};window.kind='effects';
    const NativeResize=window.ResizeObserver;
    window.ResizeObserver=class extends NativeResize{constructor(callback){super((entries,observer)=>{counts.diceResize++;callback(entries,observer);});}};
    const NativeObserver=window.MutationObserver;
    window.MutationObserver=class extends NativeObserver{constructor(callback){const kind=window.kind;super((records,observer)=>{counts[kind]++;callback(records,observer);});}};
  });
- for(const file of ['screen-effect-area','chat-presentation'])await page.addScriptTag({content:(await readFile('dist/'+file+'.js','utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')});
+ for(const file of ['chat-dice','screen-effect-area','chat-presentation'])await page.addScriptTag({content:(await readFile('dist/'+file+'.js','utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')});
  await page.evaluate(()=>{
    window.layer=document.createElement('canvas');mountScreenEffect(layer,true,()=>counts.resize++);
    window.kind='cards';

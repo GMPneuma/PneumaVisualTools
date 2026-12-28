@@ -7,12 +7,14 @@ try {
   const read = file => readFile(new URL('../dist/'+file,import.meta.url),'utf8');
   const source = (await read('chat-presentation.js')).replace(/^import .*;\r?\n/gm,'');
   await page.setContent('<style>.hide{display:none}*{box-sizing:border-box}.chat-message{width:300px;background:#ddd}.pneuma-inline-roll-details{display:none}</style>');
-  await page.addStyleTag({content:await readFile(new URL('../../PneumaCombatTools/src/styles/pneuma-combattools.css',import.meta.url),'utf8')});
+  await page.addStyleTag({content:await readFile(new URL('../../PneumaCombatTools-v13/src/styles/pneuma-combattools.css',import.meta.url),'utf8')});
   await page.addStyleTag({content:await read('chat-cards.css')});
   await page.addStyleTag({content:await read('pneuma-visualtools.css')});
   await page.addStyleTag({content:await read('chat-hub.css')});
   await page.addStyleTag({content:'.d6-rollcard-data{display:grid;grid-template-areas:"dice total" "details details"}.d6-dice-div{grid-area:dice}.d6-number-div{grid-area:total}'});
   await page.addStyleTag({content:await read('chat-theme.css')});
+  await page.evaluate(()=>{window.game={settings:{get:()=>false}};});
+  await page.addScriptTag({content:(await read('chat-dice.js')).replace(/export /g,'')});
   await page.addScriptTag({content:source.replace(/export /g,'')});
   const inlineResults = await page.evaluate(async () => {
     let parses = 0, tooltips = 0, nativeClicks = 0, finish;
@@ -116,7 +118,7 @@ try {
   }
   // Also verify that Combat Tools loading its CSS later cannot restore the
   // cramped Resist prefix or supersede the smaller effect wells.
-  await page.addStyleTag({content:await readFile(new URL('../../PneumaCombatTools/src/styles/pneuma-combattools.css',import.meta.url),'utf8')});
+  await page.addStyleTag({content:await readFile(new URL('../../PneumaCombatTools-v13/src/styles/pneuma-combattools.css',import.meta.url),'utf8')});
   const originalDetails = await page.locator('#native-resistance').evaluate(el=>{
     el.innerHTML='<br><br><p style="text-align:left !important">Resist Torture/Drugs<br><br>DV15<br><br></p><p> </p><div class="pneuma-calculation-text" style="text-align:left !important">\n\nResistance die: 7 + skill 4\n\n\nTotal: 11\n\n</div><br>';
     return el.innerHTML;
@@ -228,15 +230,14 @@ try {
   assert.equal(await page.locator('.pneuma-aoe-card > .pneuma-aoe-actions').count(),1);
   assert.equal(await page.locator('.pneuma-aoe-card > .test-cover-note').count(),1);
   assert.equal(await page.locator('[data-aoe-action="show"]').isVisible(),true);
-  await page.addScriptTag({content:(await read('chat-dice.js')).replace(/export /g,'')});
-  await page.addScriptTag({content:'const esc = value => String(value);\n'+(await readFile(new URL('../../PneumaCombatTools/dist/scripts/inline-roll.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')});
+  await page.addScriptTag({content:'const esc = value => String(value);\n'+(await readFile(process.env.PNEUMA_COMBATTOOLS_DIST ? process.env.PNEUMA_COMBATTOOLS_DIST + '/scripts/inline-roll.js' : new URL('../../PneumaCombatTools-v13/dist/scripts/inline-roll.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')});
   await page.route('**/systems/cyberpunk-red-core/icons/dice/**',route=>{
     const face=route.request().url().match(/d6_(\d)/)?.[1] || '?';
     return route.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42"><rect x="1" y="1" width="40" height="40" rx="5" fill="#172b35" stroke="#64e9ee"/><text x="21" y="30" text-anchor="middle" fill="#64e9ee" font-size="28">${face}</text></svg>`});
   });
   await page.evaluate(()=>{
     const base=document.createElement('base');base.href='http://dice.test/';document.head.append(base);
-    window.game={settings:{get:()=>false}};
+    window.game={settings:{get:(_module,key)=>key==='chatCards'}};
     const native='<div class="dice-roll"><div class="dice-formula">3d6</div><div class="dice-tooltip" style="display:none"><section class="tooltip-part"><div class="part-header">3d6 <span>7</span></div><ol class="dice-rolls"><li class="roll die d6">3</li><li class="roll die d6">1</li><li class="roll die d6">3</li></ol></section></div><h4 class="dice-total">7</h4></div>';
     const card=document.querySelector('#aoe-layout');
     card.querySelector('.message-content').innerHTML='<div id="preserved-dice" class="pneuma-instant-effect pneuma-aoe-inline-effect"><strong>Biotoxin DV15</strong><div class="pneuma-instant-damage"><span>Damage</span>'+inlineRoll(7,native,'Damage roll',true)+'</div></div>';
@@ -249,8 +250,8 @@ try {
   for(const skin of ['technical','cyberpunk']) for(const width of [260,300,400]) {
     await page.locator('#aoe-layout').evaluate((el,{skin,width})=>{el.classList.remove('pneuma-theme-technical','pneuma-theme-cyberpunk');el.classList.add('pneuma-theme-'+skin);el.style.width=width+'px';},{skin,width});
     await page.locator('#preserved-dice summary').hover();
-    assert.equal(await page.locator('#pneuma-roll-popover .d6-dice-div img').count(),3,'flattened compact damage hover must restore saved dice');
-    assert.deepEqual(await page.locator('#pneuma-roll-popover img').evaluateAll(images=>images.map(image=>image.alt)),['D6: 3','D6: 1','D6: 3']);
+    assert.equal(await page.locator('#pneuma-roll-popover .pvt-tooltip-faces img').count(),3,'flattened compact damage hover must restore saved dice');
+    assert.deepEqual(await page.locator('#pneuma-roll-popover img').evaluateAll(images=>images.map(image=>image.alt)),['3','1','3']);
     assert.equal(await page.locator('#preserved-dice summary').innerText(),'7','saved total must remain unchanged');
     assert.equal(await page.locator('#pneuma-roll-popover .pneuma-calculation-text').count(),0,'hover uses original dice markup rather than flattened numbers');
     assert.equal(await page.locator('#pneuma-roll-popover .pneuma-popover-heading').innerText(),'Biotoxin DV15 — Damage');

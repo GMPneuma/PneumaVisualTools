@@ -44,11 +44,16 @@ export function tokenEffectKinds(actor:Actor|undefined,snapshot?:ReturnType<type
 export function registerTokenEffects():void {
  type Entry={graphic:PIXI.Graphics,key:string,kinds:string[],patternKinds:Set<PatternKind>,dazzleCreated?:number,width?:number,height?:number,phase:number,mask:ReturnType<typeof createTokenEffectMask>,emp?:ReturnType<typeof createConditionToken>,fog?:ReturnType<typeof createTokenPoisonFog>,smash?:ReturnType<typeof createTokenSmashOverlay>,dazzle?:ReturnType<typeof createTokenDazzle>,patterns?:Map<PatternKind,ReturnType<typeof createPatternToken>>,fire?:ReturnType<typeof createTokenFireParticles>,blueGlass?:ReturnType<typeof createTokenBlueGlassCloud>};
  const layers=new Map<Token,Entry>();
+ // Cull once per viewport or token change. Offscreen layers retain phase and state.
+ const visible=new Set<Token>();
+ function updateVisibility(token:Token,entry:Entry){
+  entry.graphic.visible=token.isVisible&&token.renderable&&tokenEffectOnScreen(token);
+  if(entry.graphic.visible)visible.add(token);else visible.delete(token);
+ }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let ready=false,ticking=false,elapsed=0;
- function remove(token:Token) {const entry=layers.get(token);if(entry){entry.emp?.destroy();entry.blueGlass?.destroy();entry.fire?.destroy();entry.fog?.destroy();entry.smash?.destroy();entry.dazzle?.destroy();entry.patterns?.forEach(pattern=>pattern.destroy());entry.mask.destroy();token.removeChild(entry.graphic);entry.graphic.destroy();layers.delete(token);}}
+ function remove(token:Token) {visible.delete(token);const entry=layers.get(token);if(entry){entry.emp?.destroy();entry.blueGlass?.destroy();entry.fire?.destroy();entry.fog?.destroy();entry.smash?.destroy();entry.dazzle?.destroy();entry.patterns?.forEach(pattern=>pattern.destroy());entry.mask.destroy();token.removeChild(entry.graphic);entry.graphic.destroy();layers.delete(token);}}
  function stop() {for(const token of layers.keys())remove(token);if(ticking){canvas?.app?.ticker.remove(tick);ticking=false;}}
  function paint(token:Token,entry:Entry) {
-  entry.graphic.visible=token.isVisible&&token.renderable&&tokenEffectOnScreen(token);
   if(!entry.graphic.visible)return;
   const g=entry.graphic,w=token.w,h=token.h,r=Math.min(w,h),time=reduced.matches?0:elapsed;
   entry.width=w;entry.height=h;
@@ -104,7 +109,7 @@ export function registerTokenEffects():void {
  function sync(){queue();}
  function tick(delta:number) {
   elapsed+=Math.min(delta,3)/60;
-  for(const [token,entry] of layers)paint(token,entry);
+  for(const token of visible){const entry=layers.get(token);if(entry && token.renderable && token.isVisible)paint(token,entry);}
  }
  function reconcile(token:Token) {
   if(token.destroyed)return;
@@ -120,11 +125,11 @@ export function registerTokenEffects():void {
   entry.key=key;entry.kinds=key.split(',');
   entry.patternKinds=new Set(entry.kinds.filter(kind=>patternKinds.includes(kind as PatternKind)) as PatternKind[]);
   entry.dazzleCreated=preview?(preview.kind.startsWith('dazzle:')?preview.created:undefined):state?.dazzleCreated;
-  entry.graphic.visible=token.isVisible;
+  updateVisibility(token,entry);
   if(token.isVisible)paint(token,entry);
  }
  function tickerState(){
-  const animate=layers.size>0&&!reduced.matches;
+  const animate=visible.size>0&&!reduced.matches;
   if(animate&&!ticking){canvas?.app?.ticker.add(tick);ticking=true;}
   if(!animate&&ticking){canvas?.app?.ticker.remove(tick);ticking=false;}
  }
@@ -164,11 +169,19 @@ export function registerTokenEffects():void {
  for(const hook of ['updateActor','createItem','updateItem','deleteItem','createActiveEffect','updateActiveEffect','deleteActiveEffect'] as const)Hooks.on(hook,actorChanged);
  Hooks.on('drawToken',(token:Token)=>queue(token));
  Hooks.on('updateToken',(doc:TokenDocument,changes:Record<string,unknown>)=>{if(doc.object&&tokenEffectsChanged(changes))queue(doc.object);});
-  Hooks.on('canvasPan',()=>{for(const [token,entry] of layers)if(reduced.matches)paint(token,entry);});
+  const viewportChanged=()=>{
+  for(const [token,entry] of layers){
+   updateVisibility(token,entry);
+   if(reduced.matches)paint(token,entry);
+  }
+  tickerState();
+ };
+ Hooks.on('canvasPan',viewportChanged);
+ window.addEventListener('resize',viewportChanged);
   Hooks.on('refreshToken',(token:Token)=>{
   // Attached graphics and their render-time mask already follow position/rotation.
   const entry=layers.get(token);
-   if(entry){entry.graphic.visible=token.isVisible&&tokenEffectOnScreen(token);if(token.isVisible&&(reduced.matches||entry.width!==token.w||entry.height!==token.h))paint(token,entry);}
+   if(entry){updateVisibility(token,entry);tickerState();if(token.isVisible&&(reduced.matches||entry.width!==token.w||entry.height!==token.h))paint(token,entry);}
   else if(token.isVisible&&states.get(token)?.key){reconcile(token);tickerState();}
  });
  Hooks.on('destroyToken',(token:Token)=>{pending.delete(token);states.delete(token);remove(token);tickerState();});

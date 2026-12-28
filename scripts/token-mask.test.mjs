@@ -6,7 +6,7 @@ try {
  const page=await browser.newPage({viewport:{width:400,height:400}});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.setContent('<style>body{margin:0;background:#26323a}</style>');
- await page.addScriptTag({path:'node_modules/.pnpm/pixi.js@7.4.3/node_modules/pixi.js/dist/pixi.min.js'});
+ await page.addScriptTag({path:'node_modules/pixi.js/dist/pixi.min.js'});
  const code=(await readFile('dist/token-effect-mask.js','utf8')).replace(/^export /gm,'');
  await page.addScriptTag({content:code+'\nwindow.makeMask=createTokenEffectMask;'});
  const results=await page.evaluate(()=>{
