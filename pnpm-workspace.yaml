@@ -1,5 +1,7 @@
 allowBuilds:
   postinstall-postinstall: false
+  # The image tests use Sharp's prebuilt platform packages.
+  sharp: false
 
 # The v13 declarations pin Foundry-specific Pixi forks.
 blockExoticSubdeps: false
