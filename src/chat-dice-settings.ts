@@ -31,7 +31,7 @@ export class ChatDiceSettings extends foundry.applications.api.HandlebarsApplica
     };
     root.querySelector('[data-browse]')?.addEventListener('click', () => {
       const input = root.querySelector<HTMLInputElement>('[name="folder"]')!;
-      new foundry.applications.apps.FilePicker({type: 'folder', current: input.value, callback: path => {input.value = path;}}).render(true);
+      new (foundry.applications.apps.FilePicker.implementation ?? foundry.applications.apps.FilePicker)({type: 'folder', current: input.value, callback: path => {input.value = path;}}).render(true);
     });
     root.querySelector('[data-validate]')?.addEventListener('click', async event => {
       const button = event.currentTarget as HTMLButtonElement;

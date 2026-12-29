@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.2 - 2026-12-29
+
+- Chat dice folder selection uses the configured Foundry file picker, including provider asset tabs.
+
 ## 2.1.1 - 2026-12-27
 
 - Keep compact roll dice separate from totals.

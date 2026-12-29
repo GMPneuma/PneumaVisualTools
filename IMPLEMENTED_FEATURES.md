@@ -1,5 +1,7 @@
 # Implemented Features
 
+- Chat dice folder selection uses the configured Foundry file picker, including hosting-provider asset tabs.
+
 - Compact rolls keep dice separate from totals. Animated token effects reuse visibility between viewport or token changes. Attack light cleanup tracks relevant lights by scene.
 - Token chat portraits, exchange defenders and Token Art Hover use active Scene Tools dynamic token artwork when available. Actor portrait preferences remain independent.
 

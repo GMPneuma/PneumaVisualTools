@@ -34,7 +34,7 @@ try {
     let nextId=0;
     window.foundry={utils:{randomID:()=>`set-${++nextId}`,mergeObject:(a,b)=>({...a,...b})}};
     foundry.applications={api:{ApplicationV2:class {render(){} _attachPartListeners(){}},HandlebarsApplicationMixin:base=>base},apps:{}};
-    foundry.applications.apps.FilePicker=class {constructor(options){this.options=options;}render(){this.options.callback('custom');}};
+    foundry.applications.apps.FilePicker=class {static implementation=class {constructor(options){this.options=options;}render(){this.options.callback('custom');}}};
   });
   await page.addScriptTag({type:'module',content:(await readFile(new URL('../dist/chat-dice.js',import.meta.url),'utf8'))+'\nwindow.diceAPI={registerChatDice,replaceChatDice,refreshChatDice,customDicePath,diceFiles,diceSets,renderTooltipDice};registerChatDice();'});
   await page.waitForFunction(()=>!!window.diceAPI);
