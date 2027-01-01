@@ -9,7 +9,7 @@ const registrations = [
   "ensureChatStyles", "registerChatCards", "registerChatDice", "registerChatDiceMenu",
   "registerSubstanceEffects", "registerHumanityEffects", "registerTokenEffects",
   "registerElectricalEffects", "registerFlashbangEffects", "registerRemainingEffects",
-  "registerFireEffects", "registerIntrusionEffects", "registerEffectsPreview", "registerWeaponEffects",
+  "registerFireEffects", "registerIntrusionEffects", "registerEffectsPreview", "registerWeaponEffects", "registerNetEffects",
 ];
 const calls = [];
 const hooks = new Map();

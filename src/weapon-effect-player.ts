@@ -3,7 +3,7 @@ export interface WeaponProfile {name:string;family:string;travel:number;flash?:n
 interface Round {delay:number;offset:number}
 interface Ammo {name:string;color:string;kind:string}
 interface Shot {hit:boolean;p:Ammo;gun:WeaponProfile;mode:string;rounds:Round[];scale:number;time:number;seed:number;reduced:boolean;label:string;sourcePan:number;targetPan:number}
-export interface EffectOptions {lightOnly?:boolean;onLightMove?:(point:Point)=>void;onLightPulse?:(phase:'source'|'impact',point:Point)=>void;areaPending?:()=>boolean;onAreaImpact?:()=>void;resumeArea?:boolean;area?:()=>Point[][];areaAmmo?:string;weapon:string;mode?:string;ammo?:string;hit:boolean;visuals:boolean;sound:boolean;volume:number;intensity:number;sourceRadius?:number;targetRadius?:number;positions:()=>{source:Point;target:Point}|undefined;onDone?:()=>void}
+export interface EffectOptions {durationScale?:number;lightOnly?:boolean;onLightMove?:(point:Point)=>void;onLightPulse?:(phase:'source'|'impact',point:Point)=>void;areaPending?:()=>boolean;onAreaImpact?:()=>void;resumeArea?:boolean;area?:()=>Point[][];areaAmmo?:string;weapon:string;mode?:string;ammo?:string;hit:boolean;visuals:boolean;sound:boolean;volume:number;intensity:number;sourceRadius?:number;targetRadius?:number;positions:()=>{source:Point;target:Point}|undefined;onDone?:()=>void}
 let audio:AudioContext|null=null,master:GainNode|null=null,noise:AudioBuffer|null=null,volume=.35;
 const nodes=new Set<AudioScheduledSourceNode>();
 export function stopWeaponAudio():void {for(const node of nodes){try{node.stop()}catch{}}nodes.clear()}
@@ -320,7 +320,7 @@ export function playWeaponEffect(options:EffectOptions):()=>void {
  const p=['melee','blade','punch','martial','grapple'].includes(gun.family)?{name:'Physical',color:gun.family==='blade'?'#b6eaff':gun.family==='martial'?'#8ee7ff':'#efbf87',kind:'spark'}:gun.family==='data'?{name:'Data',color:'#66ffe0',kind:'spark'}:options.area&&options.areaAmmo&&grenadeVisuals[options.areaAmmo]?{...grenadeVisuals[options.areaAmmo]!,kind:'spark'}:profiles[options.ammo??'basic']??profiles.basic!;
  const count=mode==='auto'?5:mode==='suppression'?8:1;
  const rounds:Round[]=Array.from({length:count},(_,i)=>({delay:i*(gun.interval??100),offset:Math.sin(i*2.3)*80}));
- const initial:Shot={hit:options.hit,p,gun,mode,rounds,scale:1.38,time:performance.now(),seed:Math.random()*6,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,label:'',sourcePan:0,targetPan:0};
+ const initial:Shot={hit:options.hit,p,gun,mode,rounds,scale:1.38*(options.durationScale??1),time:performance.now(),seed:Math.random()*6,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,label:'',sourcePan:0,targetPan:0};
  const placement=options.positions();initial.sourcePan=placement?Math.max(-.85,Math.min(.85,placement.source.x/innerWidth*2-1)):0;initial.targetPan=placement?Math.max(-.85,Math.min(.85,placement.target.x/innerWidth*2-1)):0;
  if(options.resumeArea)initial.time-=gun.travel*initial.scale+1100;
  setWeaponVolume(options.volume);

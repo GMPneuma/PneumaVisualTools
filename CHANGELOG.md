@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 - 2027-01-01
+
+- Added 19 NET effects, including a dedicated Zap arc, a shared Quickhack stream for program and Black ICE attacks, individual Interface effects and Meatspace feedback. Scanner radiates from the runner.
+- Added a full-screen CRT transition with digital glyphs. The old scene closes, the screen stays black during loading, and the new scene opens.
+- Choose NET attacks, Interface, Meatspace and transition effects separately in NET Effects settings. Reduced motion is respected.
+- NET action effects run 50% longer than the original preview. CRT transitions and standard Combat Tools Quickhacks keep their original timing.
+- Update NETTools to 0.9.7 for the complete set of effects.
+
 ## 2.1.2 - 2026-12-29
 
 - Chat dice folder selection uses the configured Foundry file picker, including provider asset tabs.

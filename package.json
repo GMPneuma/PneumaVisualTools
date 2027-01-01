@@ -1,6 +1,6 @@
 {
   "name": "pneuma-visualtools",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "Visual utilities for Cyberpunk RED in Foundry VTT.",
@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=2 scripts/refresh-workload.test.mjs scripts/token-effects.test.mjs scripts/effect-refresh.test.mjs scripts/release-features.test.mjs scripts/chat-portraits.test.mjs scripts/rail-layout.test.mjs scripts/weapon-light.test.mjs scripts/grenade-area.test.mjs scripts/chat-dice.test.mjs",
+    "test": "node --test --test-concurrency=2 scripts/refresh-workload.test.mjs scripts/token-effects.test.mjs scripts/effect-refresh.test.mjs scripts/release-features.test.mjs scripts/chat-portraits.test.mjs scripts/rail-layout.test.mjs scripts/weapon-light.test.mjs scripts/grenade-area.test.mjs scripts/chat-dice.test.mjs scripts/net-effects.test.mjs",
     "check": "tsc --noEmit && node scripts/check.mjs",
     "build": "node scripts/build.mjs",
     "package:v13": "pnpm run build && node scripts/release-features.test.mjs && pwsh -NoProfile -File scripts/package-v13.ps1"

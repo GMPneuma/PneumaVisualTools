@@ -620,7 +620,7 @@ export function playWeaponEffect(options) {
     const p = ['melee', 'blade', 'punch', 'martial', 'grapple'].includes(gun.family) ? { name: 'Physical', color: gun.family === 'blade' ? '#b6eaff' : gun.family === 'martial' ? '#8ee7ff' : '#efbf87', kind: 'spark' } : gun.family === 'data' ? { name: 'Data', color: '#66ffe0', kind: 'spark' } : options.area && options.areaAmmo && grenadeVisuals[options.areaAmmo] ? { ...grenadeVisuals[options.areaAmmo], kind: 'spark' } : profiles[options.ammo ?? 'basic'] ?? profiles.basic;
     const count = mode === 'auto' ? 5 : mode === 'suppression' ? 8 : 1;
     const rounds = Array.from({ length: count }, (_, i) => ({ delay: i * (gun.interval ?? 100), offset: Math.sin(i * 2.3) * 80 }));
-    const initial = { hit: options.hit, p, gun, mode, rounds, scale: 1.38, time: performance.now(), seed: Math.random() * 6, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, label: '', sourcePan: 0, targetPan: 0 };
+    const initial = { hit: options.hit, p, gun, mode, rounds, scale: 1.38 * (options.durationScale ?? 1), time: performance.now(), seed: Math.random() * 6, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, label: '', sourcePan: 0, targetPan: 0 };
     const placement = options.positions();
     initial.sourcePan = placement ? Math.max(-.85, Math.min(.85, placement.source.x / innerWidth * 2 - 1)) : 0;
     initial.targetPan = placement ? Math.max(-.85, Math.min(.85, placement.target.x / innerWidth * 2 - 1)) : 0;

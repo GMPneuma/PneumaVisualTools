@@ -8,6 +8,7 @@ const groups = [
  ['Chat Cards','chatCards','chatSkin','chatDiceMenu','chatPortraitSource','chatFallbackImage'],
  ['Visual Skinning','visualSkinningEnabled','quickStyles','paletteTheme','windowTheme','canvasTheme','sidebarTheme'],
  ['Attack Visuals','weaponAnimations','weaponEffectMenu','weaponLighting','weaponLightMenu'],
+ ['NET Effects','netEffects','netAttacks','netInterface','netMeatspace','netTransition'],
  ['Bottom Dock Bar','bottomDock','dockOptions'],
  ['UI Tweaks','expandSidebarOnLoad','fixEscapeKey','simplifiedTokenProperties','actorHeaderButtons','hideNotificationInput','notificationLimit','notificationDuration'],
  ['Token Art Hover','tokenArtHoverEnabled','tokenArtHoverSettings'],

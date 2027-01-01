@@ -16,7 +16,7 @@ interface LiveToken {document:{uuid:string;hidden?:boolean;elevation?:number;par
 interface Viewport {stage?:{worldTransform:{a:number;b:number;c:number;d:number;tx:number;ty:number}};app?:{view:HTMLCanvasElement;renderer:{screen:{width:number;height:number}}}}
 function token(uuid:string):LiveToken|undefined {return (canvas?.tokens?.placeables as unknown as LiveToken[]|undefined)?.find(t=>t.document.uuid===uuid)}
 function allowed(t:LiveToken):boolean {return !!game.user?.isGM||(!t.document.hidden&&t.isVisible)}
-function screenProjection():(((p:Point)=>Point)&{key:string})|undefined {
+export function screenProjection():(((p:Point)=>Point)&{key:string})|undefined {
  const view=canvas as unknown as Viewport,m=view.stage?.worldTransform,app=view.app;if(!m||!app)return;
  const rect=app.view.getBoundingClientRect(),w=app.renderer.screen.width,h=app.renderer.screen.height;if(!(w>0&&h>0))return;
  return Object.assign((p:Point)=>({x:rect.left+(m.a*p.x+m.c*p.y+m.tx)*rect.width/w,y:rect.top+(m.b*p.x+m.d*p.y+m.ty)*rect.height/h}),

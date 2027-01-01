@@ -1,5 +1,15 @@
 # Implemented Features
 
+## NET effects
+
+NET animations run 50% longer. The full-screen CRT transition and regular Combat Tools Quickhacks retain their original timing.
+
+- In Visual Tools settings, **NET Effects** controls NET attacks, Interface abilities, Meatspace feedback and TV transitions separately for each user. These visuals follow the Attack Effect intensity setting and respect reduced motion.
+- Zap arcs between visible combatants. Program and Black ICE attacks use the Quickhack data stream. NETTools supplies resolved outcomes on its cards. Cancelled and pending exchanges have no attack effect.
+- Scanner, Pathfinder, Backdoor, Eye-Dee, Control, Take Control, Slide, Cloak and Virus have distinct cues. Red rejection marks show failed checks. Pathfinder draws a local circuit pattern without revealing hidden floors.
+- Meatspace shows visible runner connections, applied brain damage, unsafe disconnects, linked device captures and releases, camera views and newly discovered Access Points for their audience.
+- Switching between a NET architecture and Meatspace closes the old scene like a CRT, holds black while Foundry draws the new scene, then opens on the destination. Cyan and magenta glyphs stream out from the center line on reveal and collapse into it on close. Initial loads and same-space changes skip the transition. No gameplay data is changed. The CRT transition was verified in Foundry.
+
 - Chat dice folder selection uses the configured Foundry file picker, including hosting-provider asset tabs.
 
 - Compact rolls keep dice separate from totals. Animated token effects reuse visibility between viewport or token changes. Attack light cleanup tracks relevant lights by scene.

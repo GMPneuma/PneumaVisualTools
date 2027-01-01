@@ -39,3 +39,8 @@ for (const file of excluded) await rm(resolve(output, file), { force: true });
 await check(output);
 await import('./combat-sound-preview.mjs');
 console.log("Built " + output);
+
+// The GitHub validation job builds dist before the NET browser fixture can load it.
+if (process.env.GITHUB_ACTIONS === "true") {
+  execFileSync(process.execPath, ["--test", "scripts/net-effects.test.mjs"], { cwd: root, stdio: "inherit" });
+}

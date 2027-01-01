@@ -18,6 +18,7 @@ import {registerRemainingEffects} from './remaining-effects.js';
 import {registerFireEffects} from './fire-effects.js';
 import {registerIntrusionEffects} from './intrusion-effects.js';
 import {registerEffectsPreview} from './effects-preview.js';
+import {registerNetEffects} from './net-effects.js';
 import {registerWeaponEffects} from './weapon-effects.js';
 import { registerTokenProperties } from './token-properties.js';
 import { registerSheetShortcuts } from './sheet-shortcuts.js';
@@ -59,6 +60,6 @@ Hooks.once("init", () => {
     try { register(); }
     catch (error) { console.error(`${MODULE_ID} | ${name} initialization failed`, error); }
   }
-  if (RELEASE_FEATURES.weaponEffects) registerWeaponEffects();
+  if (RELEASE_FEATURES.weaponEffects) {registerWeaponEffects();registerNetEffects();}
   console.info(MODULE_ID + " | Initialized");
 });
